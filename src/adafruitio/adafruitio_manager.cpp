@@ -1,5 +1,6 @@
 #include "adafruitio_manager.h"
 #include "numeric_history_page.h"
+#include "../memory_diagnostics.h"
 
 #include <ArduinoJson.h>
 #include <HTTPClient.h>
@@ -448,11 +449,20 @@ void AdafruitIOManager::runWorker()
         int httpStatus = 0;
         uint32_t retryAfterMs = 0;
         recordRequest();
+        const uint32_t requestStartedAt = millis();
+        const char *feedKey = AIO_FEEDS[selectedFeed].key;
+        logMemoryDiagnostic(feedKey, "request-start", requestStartedAt);
         const bool succeeded = fetchLatestValues(
             static_cast<size_t>(selectedFeed), historyCount, values,
             httpStatus, retryAfterMs);
 
+        size_t payloadBytes = 0;
+        for (const String &value : values)
+            payloadBytes += value.length();
+        logMemoryDiagnostic(feedKey, succeeded ? "request-ready" : "request-failed",
+                            requestStartedAt, payloadBytes);
         publishLatestValues(static_cast<size_t>(selectedFeed), historyCount, values, succeeded);
+        logMemoryDiagnostic(feedKey, "publish-end", requestStartedAt, payloadBytes);
 
         if (httpStatus == HTTP_TOO_MANY_REQUESTS)
         {
@@ -730,6 +740,8 @@ bool AdafruitIOManager::fetchLatestValues(
     size_t feedIndex, size_t count, std::vector<String> &values,
     int &httpStatus, uint32_t &retryAfterMs)
 {
+    const uint32_t startedAt = millis();
+    const char *feedKey = AIO_FEEDS[feedIndex].key;
     WiFiClientSecure client;
     client.setCACert(AIO_ROOT_CA);
 
@@ -755,6 +767,15 @@ bool AdafruitIOManager::fetchLatestValues(
     const char *responseHeaders[] = {"Retry-After"};
     http.collectHeaders(responseHeaders, 1);
     httpStatus = http.GET();
+    logMemoryDiagnostic(feedKey, httpStatus == HTTP_CODE_OK ? "http-ready" : "http-failed",
+                        startedAt);
+#if CYD_MEMORY_DIAGNOSTICS
+    char responseDiagnostic[128];
+    std::snprintf(responseDiagnostic, sizeof(responseDiagnostic),
+                  "[MEM] context=%.48s HTTP=%d response_bytes=%d\n",
+                  feedKey, httpStatus, http.getSize());
+    Serial.print(responseDiagnostic);
+#endif
 
     if (httpStatus == HTTP_TOO_MANY_REQUESTS)
     {
@@ -775,11 +796,15 @@ bool AdafruitIOManager::fetchLatestValues(
             filter[0]["value"] = true;
         const DeserializationError error = deserializeJson(
             document, http.getStream(), DeserializationOption::Filter(filter));
+        logMemoryDiagnostic(feedKey, error ? "json-failed" : "json-ready", startedAt);
         // Release TLS buffers before copying a potentially large snapshot.
         http.end();
+        logMemoryDiagnostic(feedKey, "http-closed", startedAt);
         if (!error && count == 1 && document["value"].is<const char *>())
         {
             const char *text = document["value"].as<const char *>();
+            const size_t payloadBytes = strlen(text);
+            logMemoryDiagnostic(feedKey, "response-copy-start", startedAt, payloadBytes);
             String value(text);
             if (value.length() == strlen(text))
             {
@@ -789,6 +814,8 @@ bool AdafruitIOManager::fetchLatestValues(
             else
                 Serial.printf("Adafruit IO: insufficient memory for '%s' response.\n",
                               AIO_FEEDS[feedIndex].key);
+            logMemoryDiagnostic(feedKey, succeeded ? "response-copy-ready" : "response-copy-failed",
+                                startedAt, payloadBytes);
         }
         else if (!error && count > 1 && document.is<JsonArray>())
         {

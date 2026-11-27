@@ -4,6 +4,7 @@
 #include "screens/clouds_history.h"
 #include "screens/precipitation_daily_history.h"
 #include "screens/temperature_hourly_forecast.h"
+#include "memory_diagnostics.h"
 
 static SnapshotHistoryResult snapshotHistories[PRESSURE_TREND_SERIES_COUNT];
 static NumericHistoryStatus snapshotStatus;
@@ -35,38 +36,48 @@ void refreshSnapshotHistoryPage(const HistoryChartPage &page)
         (snapshotStatus.state == NumericHistoryState::Failed &&
          updatedAt != lastSnapshotAttemptAt)))
     {
-        String payload;
-        const char *error = nullptr;
-        if (!adafruitIOManager.getFeedValue(snapshotFeed, payload))
-            error = "could not copy snapshot from feed cache";
-        else if (trend)
-            error = parseBarometerTrendHistory(payload.c_str(), snapshotHistories);
-        else if (clouds)
-            error = parseCloudsHistory(payload.c_str(), snapshotHistories);
-        else if (precipitation)
-            error = parsePrecipitationDailyHistory(payload.c_str(), snapshotHistories);
-        else if (hourlyTemperature)
-            error = parseTemperatureHourlyForecast(payload.c_str(), snapshotHistories);
-        else if (dailyForecast)
-            error = parseDailyForecastHistory(
-                payload.c_str(), snapshotFields, page.seriesCount, snapshotHistories);
-        else
-            error = parseWeatherSnapshotHistory(
-                payload.c_str(), snapshotFields, page.seriesCount, daily, snapshotHistories);
-        if (error)
+        const uint32_t startedAt = millis();
+        logMemoryDiagnostic(snapshotFeed, "snapshot-copy-start", startedAt);
         {
-            Serial.printf("%s: invalid %s: %s.\n", page.title, snapshotFeed, error);
-            snapshotStatus.state = NumericHistoryState::Failed;
+            String payload;
+            const char *error = nullptr;
+            const bool copied = adafruitIOManager.getFeedValue(snapshotFeed, payload);
+            logMemoryDiagnostic(snapshotFeed, copied ? "snapshot-copy-ready" : "snapshot-copy-failed",
+                                startedAt, payload.length());
+            if (!copied)
+                error = "could not copy snapshot from feed cache";
+            else if (trend)
+                error = parseBarometerTrendHistory(payload.c_str(), snapshotHistories);
+            else if (clouds)
+                error = parseCloudsHistory(payload.c_str(), snapshotHistories);
+            else if (precipitation)
+                error = parsePrecipitationDailyHistory(payload.c_str(), snapshotHistories);
+            else if (hourlyTemperature)
+                error = parseTemperatureHourlyForecast(payload.c_str(), snapshotHistories);
+            else if (dailyForecast)
+                error = parseDailyForecastHistory(
+                    payload.c_str(), snapshotFields, page.seriesCount, snapshotHistories);
+            else
+                error = parseWeatherSnapshotHistory(
+                    payload.c_str(), snapshotFields, page.seriesCount, daily, snapshotHistories);
+            logMemoryDiagnostic(snapshotFeed, error ? "snapshot-parse-failed" : "snapshot-parse-ready",
+                                startedAt, payload.length());
+            if (error)
+            {
+                Serial.printf("%s: invalid %s: %s.\n", page.title, snapshotFeed, error);
+                snapshotStatus.state = NumericHistoryState::Failed;
+            }
+            else
+            {
+                snapshotStatus.hasData = true;
+                snapshotStatus.state = NumericHistoryState::Ready;
+            }
+            ++snapshotStatus.revision;
+            lastSnapshotRevision = feedRevision;
+            lastSnapshotAttemptAt = updatedAt;
+            snapshotParsed = true;
         }
-        else
-        {
-            snapshotStatus.hasData = true;
-            snapshotStatus.state = NumericHistoryState::Ready;
-        }
-        ++snapshotStatus.revision;
-        lastSnapshotRevision = feedRevision;
-        lastSnapshotAttemptAt = updatedAt;
-        snapshotParsed = true;
+        logMemoryDiagnostic(snapshotFeed, "snapshot-released", startedAt);
     }
     int64_t dailyEnd = 0;
     const int64_t now = static_cast<int64_t>(time(nullptr));

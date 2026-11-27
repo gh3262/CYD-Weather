@@ -431,6 +431,33 @@ The stack field shows **Not running** if the worker has not started.
 These diagnostics, together with free/minimum heap, are sampled when System
 is opened or its Refresh button is pressed; they do not poll the network.
 
+Serial memory diagnostics are enabled by `-DCYD_MEMORY_DIAGNOSTICS=1` in
+`platformio.ini`; set it to `0` to disable them after troubleshooting.
+At 115200 baud, `[MEM]` lines report uptime (`t`), feed/page or numeric screen
+context, processing stage, cumulative elapsed milliseconds for that operation,
+and free/minimum/largest internal 8-bit heap sizes in **bytes**. `min` is the
+low-water mark since boot, not current free memory. Heap samples are
+system-wide, so activity on the other core can affect them.
+
+Download stages cover request start, HTTP headers/status, JSON decoding,
+connection closure, response copying, return from the request (after local
+TLS/JSON objects are destroyed), and cache publication. `response_bytes` is
+the HTTP Content-Length, or `-1` if unknown; `bytes` on copy/request/publication
+lines is decoded feed-text length. Snapshot stages cover cache copying,
+parsing, and payload release. Chart stages cover point allocation, drawing,
+and point release; their `bytes` field is point-buffer size. Other stages use
+`bytes=0`. Unchanged snapshots/charts do not emit repeated processing logs.
+Screen draw timings cover initial dispatch, not the asynchronous data wait;
+feed request and chart timestamps show that separately. Feed keys and sizes
+are logged, never credentials or payload contents. Logging adds some timing
+overhead but uses no application `String` or heap buffer.
+
+For a reproducible check, capture serial output from reboot, open Wind History
+first, then visit forecasts, alerts, and the other history pages, returning Home
+between passes. Repeat the same route and compare Home `draw-end` heap samples
+and the wind feed's stages. Include the existing failure messages in the capture
+to distinguish allocation/JSON failures, HTTP errors, and retry delays.
+
 Details provides a two-column, four-row button grid in the left two-thirds
 of the content area. The left column contains **Temps**, **Baro**, **Precip**,
 and **Astro**, opening Temperatures, Barometer, Precipitation, and Astronomical,

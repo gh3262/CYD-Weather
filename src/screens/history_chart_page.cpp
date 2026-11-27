@@ -10,6 +10,7 @@
 #include "widgets/line_chart_widget.h"
 #include "screens/weather_snapshot_history.h"
 #include "screens/temperature_hourly_forecast.h"
+#include "memory_diagnostics.h"
 
 static bool historyActive = false;
 static uint32_t renderedRevision = UINT32_MAX;
@@ -191,6 +192,8 @@ static void refreshHistoryChartResults(const HistoryChartPage &page,
         (!hourlyTemperature || forecastHour == renderedForecastHour))
         return;
 
+    const uint32_t startedAt = millis();
+    logMemoryDiagnostic(page.title, "chart-start", startedAt);
     uint32_t sampleCount = 0;
     uint32_t invalidCount = 0;
     double minimum = INFINITY;
@@ -280,16 +283,20 @@ static void refreshHistoryChartResults(const HistoryChartPage &page,
         }
         std::unique_ptr<LineChartPoint[]> points[3];
         LineChartSeries series[3];
+        size_t pointBytes = 0;
         for (size_t s = 0; s < page.seriesCount; ++s)
         {
             const History &history = histories[s];
             points[s].reset(new (std::nothrow) LineChartPoint[history.buckets.size()]);
             if (!points[s] && !history.buckets.empty())
             {
+                logMemoryDiagnostic(page.title, "chart-points-failed", startedAt,
+                                    history.buckets.size() * sizeof(LineChartPoint));
                 Serial.printf("%s: insufficient memory for chart points.\n", page.title);
                 drawHistoryMessage("Not enough memory for chart");
                 return;
             }
+            pointBytes += history.buckets.size() * sizeof(LineChartPoint);
             size_t index = 0;
             for (const auto &bucket : history.buckets)
             {
@@ -304,6 +311,7 @@ static void refreshHistoryChartResults(const HistoryChartPage &page,
             }
             series[s] = {points[s].get(), history.buckets.size(), page.series[s].color};
         }
+        logMemoryDiagnostic(page.title, "chart-points-ready", startedAt, pointBytes);
         if (floatingBars)
         {
             for (size_t i = 0; i < window.buckets.size(); ++i)
@@ -378,9 +386,11 @@ static void refreshHistoryChartResults(const HistoryChartPage &page,
             : drawLineChartSeriesWidget(chart, series, page.seriesCount);
         if (!drawn)
         {
+            logMemoryDiagnostic(page.title, "chart-draw-failed", startedAt, pointBytes);
             drawHistoryMessage("Could not draw history");
             return;
         }
+        logMemoryDiagnostic(page.title, "chart-draw-ready", startedAt, pointBytes);
         gfx->fillRect(0, HEADER_HEIGHT, SCREEN_WIDTH, 16, COLOR_BACKGROUND);
         gfx->fillRect(0, NAV_Y - 14, SCREEN_WIDTH, 14, COLOR_BACKGROUND);
         setDefaultFont();
@@ -416,6 +426,7 @@ static void refreshHistoryChartResults(const HistoryChartPage &page,
         centerText(count.c_str(), NAV_Y - 11, COLOR_TEXT, 1);
         gfx->setTextSize(2);
     }
+    logMemoryDiagnostic(page.title, "chart-end", startedAt);
     renderedRevision = status.revision;
     renderedStale = stale;
     renderedHasData = hasData;

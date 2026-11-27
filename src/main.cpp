@@ -4,6 +4,7 @@
 #include "credentials.h"
 #include "adafruitio/adafruitio_manager.h"
 #include "screens/history_chart_page.h"
+#include "memory_diagnostics.h"
 
 AppState state = {SCREEN_HOME, PING_NOT_RUN, PING_NOT_RUN};
 AdafruitIOManager adafruitIOManager;
@@ -22,6 +23,7 @@ void colorTest();
 void setup()
 {
     Serial.begin(115200);
+    logMemoryDiagnostic("boot", "start", millis());
 
     if (!initCYD())
     {
@@ -303,12 +305,18 @@ static bool pollsEveryInterval(Screen screen)
 
 void drawCurrentScreen()
 {
+    const uint32_t startedAt = millis();
+    char diagnosticContext[24];
+    snprintf(diagnosticContext, sizeof(diagnosticContext), "screen-%u",
+             static_cast<unsigned>(state.currentScreen));
+    logMemoryDiagnostic(diagnosticContext, "draw-start", startedAt);
     if (!isHistoryChartScreen(state.currentScreen))
         leaveHistoryChartPage();
     if (state.currentScreen != SCREEN_WIND_DIRECTION)
         leaveWindDirectionScreen();
     screenPollPending = true;
     screens[state.currentScreen].draw();
+    logMemoryDiagnostic(diagnosticContext, "draw-end", startedAt);
 }
 
 void refreshCurrentScreenResults()
