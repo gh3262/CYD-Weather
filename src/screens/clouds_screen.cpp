@@ -3,7 +3,7 @@
 
 static const HistoryChartSeries CLOUDS_SERIES[] = {
     {"pages.om-sun", HistoryAggregation::Average, CYD_YELLOW, "Sunshine"},
-    {"pages.om-sun", HistoryAggregation::Average, CYD_RED, "Cloud cover"},
+    {"pages.om-sun", HistoryAggregation::Average, CYD_MAGENTA, "Cloud cover"},
 };
 
 static HistoryChartScale cloudsScale(double, double)

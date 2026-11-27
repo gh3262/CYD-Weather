@@ -193,9 +193,10 @@ bool drawBarLineChartWidget(const LineChartWidgetOptions &chart,
     cloudDivider = chart.pastForecastX;
     check(count == 28 && chart.maximumX - chart.minimumX == 28 * 86400 &&
           chart.minimumY == 0 && chart.maximumY == 100 && width == 86400 * 0.75 &&
-          chart.lineColor == CYD_YELLOW && lineColor == CYD_RED &&
+          chart.lineColor == CYD_YELLOW && lineColor == CYD_CYAN &&
+          chart.lineWidth == 3 &&
           chart.forecastBarInterval == 0,
-          "Clouds uses 75-percent day yellow bars and a red line on a fixed 0-100 scale");
+          "Clouds uses yellow bars and a three-pixel cyan line on a fixed 0-100 scale");
     for (size_t i = 0; i < count; ++i)
         check(sunshine[i].x == chart.minimumX + i * 86400 + 43200 &&
               cloudCover[i].x == sunshine[i].x &&
@@ -480,7 +481,7 @@ int main()
     check(trendDraws == 2, "stale trend redraws all three series");
     static const HistoryChartSeries cloudSeries[] = {
         {"pages.om-sun", HistoryAggregation::Average, CYD_YELLOW, "Sunshine"},
-        {"pages.om-sun", HistoryAggregation::Average, CYD_RED, "Cloud cover"},
+        {"pages.om-sun", HistoryAggregation::Average, CYD_CYAN, "Cloud cover"},
     };
     const HistoryChartPage cloudPage = {
         "Clouds", cloudSeries, 2, 28 * 86400, 86400, "28 days", "%",

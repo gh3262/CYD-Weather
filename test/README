@@ -205,7 +205,7 @@ including forecast dates. They cover nulls/zeros, empty snapshots, invalid
 percentages/dates/order, ignored min/max fields, capacity bounds, allocation failures and recovery,
 exclusive hourly feed polling (including the exact one-hour boundary),
 immediate entry fetch, two-hour receipt staleness, and Back navigation. Renderer checks
-verify fixed 0-100% bounds, 75%-width yellow bars/red line, exact values,
+verify fixed 0-100% bounds, 75%-width yellow bars/three-pixel cyan line, exact values,
 date labels, day count, and stale/revision caching.
 Bar/line widget tests verify zero-anchored sunshine heights, gaps between all
 28 daily bars at display resolution, independent red cloud lines, null gaps/zeros,

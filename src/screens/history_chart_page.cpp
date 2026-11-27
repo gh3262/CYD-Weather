@@ -341,6 +341,8 @@ static void refreshHistoryChartResults(const HistoryChartPage &page,
         chart.lineColor = page.series[0].color;
         chart.referenceLineY = referenceLineY;
         chart.zeroBarColor = CYD_YELLOW;
+        if (clouds)
+            chart.lineWidth = 3;
         if (hourlyTemperature)
         {
             chart.rangeBarsStartAtX = true;
