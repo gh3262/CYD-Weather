@@ -830,6 +830,11 @@ chart and retries after a subsequent feed poll. HTTPS buffers are released befor
 copying large responses, and a failed String copy is reported as a failure rather
 than publishing an empty snapshot.
 
+Leaving a combined-feed page releases its cached String buffer as well as its
+history vector. ESP32 String assignment from an empty String retains capacity,
+so page-cache eviction uses null-pointer assignment to release the allocation.
+On-demand forecast/alert caching and background feed scheduling are unchanged.
+
 Astronomical shows Sunrise, Sunset, Daylight, Moonrise, Moonset, and Moon Phase using
 `pages.p05-astro`, an array of five strings in sunrise, sunset, moonrise,
 moonset, moon phase order. Times are already local clock strings such as

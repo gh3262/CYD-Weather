@@ -397,7 +397,8 @@ int main()
     check(manager.findDueFeed(testMillis, dueCount) == -1,
           "inactive page snapshots are not downloaded in the background");
     check(!manager.getFeedValue("pages.temp-line", copied) &&
-          manager._feedCache[hourlyFeed].value.isEmpty(),
+          manager._feedCache[hourlyFeed].value.isEmpty() &&
+          manager._feedCache[hourlyFeed].value.retainedHeapBytes() == 0,
           "leaving history evicts its large cached JSON");
     const int globalFeed = manager.findFeed("feed-avg");
     manager._feedCache[globalFeed].attempted = false;
@@ -425,7 +426,7 @@ int main()
     check(!manager._feedCache[windSnapshotIndex].hasValue &&
           manager._feedCache[windSnapshotIndex].value.isEmpty(),
           "in-flight response cannot repopulate an inactive snapshot cache");
-    const std::string largeValue(20000, 'x');
+    const std::string largeValue(39265, 'x');
     for (size_t turn = 0; turn < 30; ++turn)
     {
         const char *const *selected = turn % 2 ? hourlyFeeds : windSnapshotFeed;
@@ -436,9 +437,16 @@ int main()
         size_t retained = 0;
         for (size_t i = 0; i < AIO_FEED_COUNT; ++i)
             if (AIO_FEEDS[i].refreshPolicy == AdafruitIORefreshPolicy::PagePeriodic)
-                retained += manager._feedCache[i].value.length();
-        check(retained == largeValue.size(), "repeated navigation retains only one large page snapshot");
+                retained += manager._feedCache[i].value.retainedHeapBytes();
+        check(retained == manager._feedCache[index].value.retainedHeapBytes() &&
+              retained >= largeValue.size(),
+              "repeated navigation retains allocated storage for only the active snapshot");
     }
+    check(manager.setActiveFeeds(nullptr, 0), "leave final large snapshot");
+    for (size_t i = 0; i < AIO_FEED_COUNT; ++i)
+        if (AIO_FEEDS[i].refreshPolicy == AdafruitIORefreshPolicy::PagePeriodic)
+            check(manager._feedCache[i].value.retainedHeapBytes() == 0,
+                  "no page String allocation remains after leaving all pages");
     check(testResponses.empty(), "all HTTP fixtures consumed");
     std::printf("PASS: %zu history manager checks\n", checks);
     return 0;

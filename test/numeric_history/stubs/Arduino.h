@@ -10,6 +10,7 @@
 #include <cstdio>
 #include <string>
 #include <type_traits>
+#include <utility>
 
 using std::min;
 
@@ -19,7 +20,27 @@ public:
     String() = default;
     String(const String &) = default;
     String(String &&) = default;
-    String &operator=(String &&) = default;
+    String &operator=(String &&other)
+    {
+        if (this != &other)
+        {
+            // ESP32 reuses a destination buffer that can hold the moved value.
+            if (_text.capacity() >= other._text.size())
+                _text.assign(other._text);
+            else
+                _text = std::move(other._text);
+            std::string().swap(other._text);
+        }
+        return *this;
+    }
+    String &operator=(const char *text)
+    {
+        if (text)
+            _text.assign(text);
+        else
+            std::string().swap(_text);
+        return *this;
+    }
     String &operator=(const String &other)
     {
         _text = other._text.size() <= copyLimit() ? other._text : "";
@@ -44,6 +65,10 @@ public:
     const char *c_str() const { return _text.c_str(); }
     bool isEmpty() const { return _text.empty(); }
     size_t length() const { return _text.length(); }
+    size_t retainedHeapBytes() const
+    {
+        return _text.capacity() > std::string().capacity() ? _text.capacity() + 1 : 0;
+    }
     void trim()
     {
         const size_t first = _text.find_first_not_of(" \t\r\n");
