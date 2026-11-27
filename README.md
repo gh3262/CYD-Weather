@@ -334,6 +334,13 @@ requests pause for the
 on screen. A failed fetch is retried after 30 seconds while the feed is
 periodic or its page is open.
 
+Due feeds for the active screen take priority over inactive background-periodic
+feeds. Catalog order is preserved within each group, and background polling
+continues whenever no active feed is due, including during a failed page's
+retry wait. Navigation does not interrupt an HTTP request already in progress;
+the active screen gets priority at the next request selection. Refresh
+intervals, the shared request ceiling, and HTTP 429 pauses still apply.
+
 A red dot to the left of the header clock marks active weather alerts. It
 follows the periodic `nbr-alerts` feed: the dot shows when the count is above
 zero and is hidden (header color) when the count is zero or not yet loaded.
@@ -833,7 +840,7 @@ than publishing an empty snapshot.
 Leaving a combined-feed page releases its cached String buffer as well as its
 history vector. ESP32 String assignment from an empty String retains capacity,
 so page-cache eviction uses null-pointer assignment to release the allocation.
-On-demand forecast/alert caching and background feed scheduling are unchanged.
+On-demand forecast/alert caching is unchanged.
 
 Astronomical shows Sunrise, Sunset, Daylight, Moonrise, Moonset, and Moon Phase using
 `pages.p05-astro`, an array of five strings in sunrise, sunset, moonrise,

@@ -483,6 +483,7 @@ void AdafruitIOManager::runWorker()
 
 int AdafruitIOManager::findDueFeed(uint32_t now, size_t &historyCount) const
 {
+    int backgroundFeed = -1;
     for (size_t i = 0; i < AIO_FEED_COUNT; ++i)
     {
         const FeedCache &feed = _feedCache[i];
@@ -497,11 +498,18 @@ int AdafruitIOManager::findDueFeed(uint32_t now, size_t &historyCount) const
             (periodic && elapsed >= interval);
         if (shouldFetch && due)
         {
-            historyCount = feed.historyCount;
-            return static_cast<int>(i);
+            if (feed.active)
+            {
+                historyCount = feed.historyCount;
+                return static_cast<int>(i);
+            }
+            if (backgroundFeed < 0)
+                backgroundFeed = static_cast<int>(i);
         }
     }
-    return -1;
+    if (backgroundFeed >= 0)
+        historyCount = _feedCache[backgroundFeed].historyCount;
+    return backgroundFeed;
 }
 
 void AdafruitIOManager::publishLatestValues(

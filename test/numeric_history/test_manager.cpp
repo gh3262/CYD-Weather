@@ -35,6 +35,46 @@ static std::string record(const char *id, int64_t seconds, const char *value)
         "\",\"value\":\"" + value + "\"}";
 }
 
+static void testActiveFeedPriority()
+{
+    AdafruitIOManager manager;
+    check(manager.begin(), "start priority test manager");
+    const char *windFeeds[] = {"pages.wind-line"};
+    const int wind = manager.findFeed(windFeeds[0]);
+    const int background = manager.findFeed("nbr-alerts");
+    size_t historyCount = 0;
+    check(manager.setActiveFeeds(windFeeds, 1), "activate wind with background backlog");
+    check(manager.findDueFeed(testMillis, historyCount) == wind && historyCount == 1,
+          "new active page is fetched before earlier due background feeds");
+
+    std::vector<String> values = {String("wind snapshot")};
+    manager.publishLatestValues(static_cast<size_t>(wind), 1, values, true);
+    check(manager.findDueFeed(testMillis, historyCount) == background,
+          "background polling resumes when active page is fresh");
+    check(manager.findDueFeed(testMillis + 60000, historyCount) == wind,
+          "due active refresh takes priority over background backlog");
+
+    manager.publishLatestValues(static_cast<size_t>(wind), 1, values, false);
+    check(manager.findDueFeed(testMillis + 29999, historyCount) == background,
+          "failed active page does not block background polling during retry wait");
+    check(manager.findDueFeed(testMillis + 30000, historyCount) == wind,
+          "active page retry takes priority at the existing retry boundary");
+
+    const char *mixedFeeds[] = {"currentwindspeed", "nws.00"};
+    check(manager.setActiveFeeds(mixedFeeds, 2), "activate current and on-demand feeds");
+    const int speed = manager.findFeed(mixedFeeds[0]);
+    const int forecast = manager.findFeed(mixedFeeds[1]);
+    check(manager.findDueFeed(testMillis, historyCount) == speed,
+          "active global periodic feed precedes inactive background feeds");
+    values = {String("5")};
+    manager.publishLatestValues(static_cast<size_t>(speed), 1, values, true);
+    check(manager.findDueFeed(testMillis, historyCount) == forecast,
+          "active on-demand feed precedes inactive background feeds");
+    check(manager.setActiveFeeds(nullptr, 0) &&
+          manager.findDueFeed(testMillis, historyCount) == background,
+          "navigation away restores background selection and skips inactive pages");
+}
+
 int main()
 {
     AdafruitIOManager manager;
@@ -448,6 +488,7 @@ int main()
             check(manager._feedCache[i].value.retainedHeapBytes() == 0,
                   "no page String allocation remains after leaving all pages");
     check(testResponses.empty(), "all HTTP fixtures consumed");
+    testActiveFeedPriority();
     std::printf("PASS: %zu history manager checks\n", checks);
     return 0;
 }

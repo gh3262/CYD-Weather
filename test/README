@@ -182,6 +182,9 @@ response rejection, failed String copies, and repeated large-snapshot navigation
 The fake String preserves destination capacity on move assignment like ESP32;
 eviction checks inspect allocated capacity, not just empty text, and cycle
 39,265-byte snapshots before verifying all page buffers are released.
+Scheduling checks cover active-page entry/refresh priority over a background
+backlog, active periodic/on-demand feeds, unchanged retry boundaries,
+background progress while pages are fresh or awaiting retries, and navigation.
 History feeds are producer-ordered/unique and are not sorted, deduplicated,
 aggregated, or gap-filled by the display.
 AQI checks cover the supplied payload, independent RGB card colors, centered
