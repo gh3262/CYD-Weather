@@ -441,8 +441,9 @@ The stack field shows **Not running** if the worker has not started.
 These diagnostics, together with free/minimum heap, are sampled when System
 is opened or its Refresh button is pressed; they do not poll the network.
 
-Serial memory diagnostics are enabled by `-DCYD_MEMORY_DIAGNOSTICS=1` in
-`platformio.ini`; set it to `0` to disable them after troubleshooting.
+Serial memory diagnostics are controlled by `CYD_MEMORY_DIAGNOSTICS` in
+`platformio.ini`. They are currently disabled (`0`); set the build flag to `1`
+to enable them during troubleshooting, then restore it to `0`.
 At 115200 baud, `[MEM]` lines report uptime (`t`), feed/page or numeric screen
 context, processing stage, cumulative elapsed milliseconds for that operation,
 and free/minimum/largest internal 8-bit heap sizes in **bytes**. `min` is the
@@ -489,6 +490,20 @@ which supplies `relative_humidity_2m` and its `lower_bound`/`upper_bound`
 one-standard-deviation range for each timestamped hour. The chart shows the
 gray range behind a humidity line that is magenta through the current local
 hour and green afterward. The feed refreshes every 30 minutes while open.
+Its ordered records use local `YYYYMMDDHH` timestamps, with up to 24 readings
+from one date, for example:
+
+```json
+{"ts":"2026112700","relative_humidity_2m":90.0,"lower_bound":58.6,"upper_bound":88.26,
+ "avg_by_hour":73.43,"std_dev":14.83,"deviation":16.57}
+```
+
+Only the humidity and lower/upper bound fields are plotted; the producer's
+`avg_by_hour`, `std_dev`, and `deviation` are ignored. Missing readings remain
+gaps. Out-of-order/duplicate hours, mixed dates, malformed timestamps,
+non-numeric plotted fields, or inverted bounds reject the snapshot atomically.
+The Y scale fits the supplied values and bounds; humidity is labeled in percent.
+Back returns to the Humidity table; Home returns Home.
 
 ```json
 ["74","33.6","41.3","75","33.5","40.8","77","33.4","40.0",
@@ -834,17 +849,16 @@ the two fall-back hours, so an ambiguous hour uses standard time; nonexistent
 spring-forward hours are rejected. Back returns to
 Temperatures; Daily opens the existing daily chart; Home returns Home.
 
-All five combined history feeds refresh once per minute while active. They
-cancel any raw-history job on entry, decode the snapshot atomically,
-skip copying/rebuilding unchanged feed revisions, and retain the last valid graph as **Stale** after
-malformed updates, WiFi loss, or a cache older than two minutes. Hourly graphs
-also become stale when the newest supplied hour is over two hours old;
-daily graphs become stale when the snapshot no longer reaches local yesterday.
-The producer guarantees oldest-to-newest order, unique timestamps, and filled
-hourly readings. The display does not sort, deduplicate, aggregate, or fill
-these feeds: it plots the received values within the requested window.
-Explicit leading nulls remain unplotted. JSON syntax, numeric types, and chart
-timestamps are still decoded/checked; malformed data is logged.
+Snapshot-based charts use their catalog-configured refresh intervals (one,
+30, or 60 minutes) while active. They cancel any raw-history job on entry,
+decode each snapshot atomically, skip copying/rebuilding unchanged feed
+revisions, and retain the last valid graph as **Stale** after malformed updates
+or WiFi loss. Receipt-age and chart-window/date checks also mark stale data;
+the receipt-age threshold is based on the feed's configured interval.
+The producer supplies ordered, unique timestamps; the display does not sort,
+deduplicate, aggregate, or invent readings. It plots the supplied values within
+the requested window, leaving explicit nulls unplotted. JSON syntax, numeric
+types, and chart timestamps are checked; malformed data is logged.
 
 History decoding reads one JSON object at a time and retains at most 72 supplied
 hourly readings per series or 30 daily readings, rather than building a JSON
@@ -858,7 +872,10 @@ than publishing an empty snapshot.
 Leaving a combined-feed page releases its cached String buffer as well as its
 history vector. ESP32 String assignment from an empty String retains capacity,
 so page-cache eviction uses null-pointer assignment to release the allocation.
-On-demand forecast/alert caching is unchanged.
+Active due feeds take priority over background polling without interrupting an
+in-flight request. If navigation deactivates a page feed while its request is
+in flight, the response is discarded. On-demand forecast/alert caching is
+unchanged.
 
 Astronomical shows Sunrise, Sunset, Daylight, Moonrise, Moonset, and Moon Phase using
 `pages.p05-astro`, an array of five strings in sunrise, sunset, moonrise,
