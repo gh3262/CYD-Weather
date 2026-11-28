@@ -74,6 +74,7 @@ src/
     Weather screens:
     home_screen.cpp     Clock, temperature, weather word, navigation
     snapshot_screen.cpp, summary_screen.cpp, forecast_screen.cpp
+    historic_temps_screen.cpp  Historic vs. today temperature text page
     details_screen.cpp  Hub for the detail pages below
     humidity_screen.cpp Humidity, dewpoint, and temperature table
     humidity_hourly_screen.cpp  One-day humidity forecast band and line
@@ -406,7 +407,8 @@ produces a logged error and an explanatory Details message, not a truncated list
 | Hourly Temperatures (24 hours) | Back | Daily | History | Home |
 | Astronomical | Back | — | — | Home |
 | AQI | Back | — | — | Home |
-| Snapshot | Back | Summary | — | Home |
+| Snapshot | Back | Summary | History | Home |
+| Historic Temps | Back | — | — | Home |
 | Summary | Back | More/Up* | Forecast | Home |
 | Forecast | Back | Next | Today | Home |
 | Alerts | Back | Details | Full Alert | Home |
@@ -433,6 +435,17 @@ System's **Beeps** button toggles button-press beeps; while muted it is gray
 and reads **Silent**. Beeps are on at startup and the setting is not saved.
 Muting affects only button beeps, not other sounds. Tools has a Ping
 button at the upper right and opens touchscreen calibration with **Cali TS**.
+
+Snapshot's **History** button opens **Historic Temps**, a plain text page in
+the forecast layout and font. It reads `pages.p08-hist`, two double-quoted
+CSV fields: the page title (for example `Historic Temps 11-28`) and the body
+text. The body's embedded line breaks are kept and long lines wrap; when the
+text needs more than eight lines, the small arrow appears and tapping the text
+pages down, wrapping back to the top. The feed is fetched on entry and
+refreshed hourly while the page is open. A doubled quote (`""`) inside a field
+decodes to one literal quote. Malformed payloads are logged and the last valid
+page is retained; before the first value arrives the page shows `Loading...`.
+Back returns to Snapshot and Home returns Home.
 
 System shows **Largest Block**, the largest currently available contiguous
 internal 8-bit heap allocation in KB, and **AIO Stack Free**, the minimum

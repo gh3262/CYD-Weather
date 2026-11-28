@@ -248,6 +248,7 @@ static const unsigned long SCREEN_POLL_INTERVAL_MS = 250;
 static const ScreenDef screens[] = {
     /* SCREEN_HOME        */ { drawHomeScreen,       handleHomeTouch,       nullptr,                  refreshHomeScreen,      false },
     /* SCREEN_SNAPSHOT    */ { drawSnapshotScreen,   handleSnapshotTouch,   nullptr,                  refreshSnapshotResults, true  },
+    /* SCREEN_HISTORIC_TEMPS */ { drawHistoricTempsScreen, handleHistoricTempsTouch, nullptr,        refreshHistoricTempsResults, true },
     /* SCREEN_SUMMARY     */ { drawSummaryScreen,    handleSummaryTouch,    nullptr,                  refreshSummaryResults,  true  },
     /* SCREEN_FORECAST    */ { drawForecastScreen,   handleForecastTouch,   nullptr,                  refreshForecastResults, true  },
     /* SCREEN_DETAILS     */ { drawDetailsScreen,    handleDetailsTouch,    nullptr,                  refreshDetailsResults,  true  },

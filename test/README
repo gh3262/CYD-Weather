@@ -135,6 +135,19 @@ repository root after the normal PlatformIO build has restored dependencies:
 g++ -std=c++11 -Wall -Wextra -Werror -Isrc "-I.pio\libdeps\esp32dev\ArduinoJson\src" test\precipitation_page_values\test_main.cpp -o "$env:TEMP\cyd-precipitation-page-tests.exe"
 if ($LASTEXITCODE -eq 0) { & "$env:TEMP\cyd-precipitation-page-tests.exe" }
 
+Historic temps page native tests
+--------------------------------
+historic_temps_page/test_main.cpp tests the production parser for the
+`pages.p08-hist` payload: two double-quoted CSV fields (page title and body
+text). It covers the supplied feed sample, preserved embedded line breaks,
+surrounding whitespace, doubled-quote decoding, missing/unterminated fields,
+trailing content, empty fields, oversized fields, exact buffer capacity,
+atomic rejection, and recovery. No ArduinoJson dependency is needed.
+From the repository root, using g++, clang++, or "zig c++":
+
+g++ -std=c++11 -Wall -Wextra -Werror -Isrc test\historic_temps_page\test_main.cpp -o "$env:TEMP\cyd-historic-temps-tests.exe"
+if ($LASTEXITCODE -eq 0) { & "$env:TEMP\cyd-historic-temps-tests.exe" }
+
 Hourly temperature snapshot native tests
 ----------------------------------------
 temperature_hourly_history/test_main.cpp covers the supplied 112-hour snapshot,

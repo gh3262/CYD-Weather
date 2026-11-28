@@ -210,7 +210,7 @@ static bool updateSnapshotRows(bool redrawPage)
         SNAPSHOT_ROW_COUNT,
         enterHomeScreen,
         {"Summary", enterSummaryScreen},
-        {nullptr, nullptr},
+        {"History", enterHistoricTempsScreen},
     };
 
     const bool rendered = redrawPage
@@ -253,7 +253,7 @@ void handleSnapshotTouch(int x, int y)
         0,
         enterHomeScreen,
         {"Summary", enterSummaryScreen},
-        {nullptr, nullptr},
+        {"History", enterHistoricTempsScreen},
     };
     handleTextTablePageTouch(page, x, y);
 }

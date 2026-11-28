@@ -118,3 +118,4 @@ pages.om-sun,Clouds and Sunshine,Clouds,long_text,%,TRUE,page_periodic,60
 pages.prcp-line,Daily Precipitation History,Precipitation,long_text,in,TRUE,page_periodic,1
 pages.p07-humid,Humidity Page Values,Humidity,long_text,%,TRUE,page_periodic,1
 pages.om-humid-avg,Hourly Humidity and Seven Day Bounds,Humidity,long_text,%,TRUE,page_periodic,30
+pages.p08-hist,Historic Temperatures Page,Temperature,long_text,F,TRUE,page_periodic,60

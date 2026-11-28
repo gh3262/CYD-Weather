@@ -14,6 +14,7 @@ enum Screen
 {
     SCREEN_HOME,
     SCREEN_SNAPSHOT,
+    SCREEN_HISTORIC_TEMPS,
     SCREEN_SUMMARY,
     SCREEN_FORECAST,
     SCREEN_DETAILS,
@@ -91,6 +92,12 @@ void drawSnapshotScreen();
 void enterSnapshotScreen();
 void handleSnapshotTouch(int x, int y);
 void refreshSnapshotResults();
+
+// historic_temps_screen.cpp
+void drawHistoricTempsScreen();
+void enterHistoricTempsScreen();
+void handleHistoricTempsTouch(int x, int y);
+void refreshHistoricTempsResults();
 
 // summary_screen.cpp
 void drawSummaryScreen();
