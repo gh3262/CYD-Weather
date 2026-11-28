@@ -75,6 +75,9 @@ src/
     home_screen.cpp     Clock, temperature, weather word, navigation
     snapshot_screen.cpp, summary_screen.cpp, forecast_screen.cpp
     details_screen.cpp  Hub for the detail pages below
+    humidity_screen.cpp Humidity, dewpoint, and temperature table
+    humidity_hourly_screen.cpp  One-day humidity forecast band and line
+    hourly_forecast.h  Shared single-day hourly temperature/humidity parser
     temperatures_screen.cpp, temperature_history_screen.cpp, temperature_daily_screen.cpp
     barometer_screen.cpp, barometer_history_screen.cpp
     precipitation_screen.cpp, precipitation_history_screen.cpp
@@ -470,12 +473,27 @@ of the content area. The left column contains **Temps**, **Baro**, **Precip**,
 and **Astro**, opening Temperatures, Barometer, Precipitation, and Astronomical,
 respectively. The top-right **Wind** button opens Wind; **Clouds** directly
 below it opens Clouds. The bottom-right **AQI** button opens Air Quality;
-the slot above it remains inactive. The right third shows the
+the slot above it is **Humid**, opening the Humidity page. The right third shows the
 thermometer using `feed-avg` in red and `currenttemperatureapparent` in cyan,
 on a 10 to 100 F scale. The tube is centered in its panel, with Fahrenheit
 ticks on the left and Celsius ticks on the right (enabled by
 `ThermometerWidgetOptions::showCelsiusScale`). Until a temperature is available it shows `-- F`
 instead of a default reading.
+
+**Humidity** reads `pages.p07-humid`, a six-row array of three-value groups in
+Humidity, dewpoint, and temperature order, for Current and 1, 2, 6, 12, and
+24 hours. The screen adds `%` to humidity values and leaves temperatures
+unlabeled. The page feed refreshes every minute while the screen is open.
+The **Hourly** button opens today's 24-hour chart from `pages.om-humid-avg`,
+which supplies `relative_humidity_2m` and its `lower_bound`/`upper_bound`
+one-standard-deviation range for each timestamped hour. The chart shows the
+gray range behind a humidity line that is magenta through the current local
+hour and green afterward. The feed refreshes every 30 minutes while open.
+
+```json
+["74","33.6","41.3","75","33.5","40.8","77","33.4","40.0",
+ "82","33.4","38.4","76","35.9","43.0","77","45.5","52.5"]
+```
 
 **Clouds** reads only the latest `pages.om-sun` snapshot, fetched on entry and
 refreshed hourly while open. The producer updates the feed every six hours.

@@ -275,6 +275,8 @@ static const ScreenDef screens[] = {
     /* SCREEN_SYSTEM      */ { drawSystemScreen,     handleSystemTouch,     nullptr,                  nullptr,                true  },
     /* SCREEN_TOOLS       */ { drawToolsScreen,      handleToolsTouch,      refreshToolsResults,      nullptr,                true  },
     /* SCREEN_TOUCH_CALIBRATION */ { drawTouchCalibrationScreen, handleTouchCalibrationTouch, nullptr, nullptr,       false },
+    /* SCREEN_HUMIDITY    */ { drawHumidityScreen, handleHumidityTouch, nullptr, refreshHumidityResults, true },
+    /* SCREEN_HUMIDITY_HOURLY */ { drawHumidityHourlyScreen, handleHumidityHourlyTouch, nullptr, refreshHumidityHourlyResults, true },
 };
 
 static_assert(sizeof(screens) / sizeof(screens[0]) == SCREEN_COUNT,
@@ -288,6 +290,7 @@ static bool isHistoryChartScreen(Screen screen)
     return screen == SCREEN_TEMPERATURE_HISTORY ||
         screen == SCREEN_TEMPERATURE_DAILY ||
         screen == SCREEN_TEMPERATURE_HOURLY ||
+        screen == SCREEN_HUMIDITY_HOURLY ||
         screen == SCREEN_BAROMETER_HISTORY ||
         screen == SCREEN_BAROMETER_TREND ||
         screen == SCREEN_CLOUDS ||

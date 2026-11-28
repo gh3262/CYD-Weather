@@ -32,7 +32,8 @@ enum class HistoryChartStyle
     PressureTrendBars,
     CloudBarsLine,
     DailyPrecipitationBars,
-    HourlyTemperatureBand
+    HourlyTemperatureBand,
+    HourlyHumidityBand
 };
 
 struct HistoryChartPage

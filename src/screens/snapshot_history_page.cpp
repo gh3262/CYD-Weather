@@ -3,7 +3,7 @@
 #include "screens/barometer_trend_history.h"
 #include "screens/clouds_history.h"
 #include "screens/precipitation_daily_history.h"
-#include "screens/temperature_hourly_forecast.h"
+#include "screens/hourly_forecast.h"
 #include "memory_diagnostics.h"
 
 static SnapshotHistoryResult snapshotHistories[PRESSURE_TREND_SERIES_COUNT];
@@ -30,6 +30,7 @@ void refreshSnapshotHistoryPage(const HistoryChartPage &page)
     const bool clouds = page.style == HistoryChartStyle::CloudBarsLine;
     const bool precipitation = page.style == HistoryChartStyle::DailyPrecipitationBars;
     const bool hourlyTemperature = page.style == HistoryChartStyle::HourlyTemperatureBand;
+    const bool hourlyHumidity = page.style == HistoryChartStyle::HourlyHumidityBand;
     const bool dailyForecast = page.style == HistoryChartStyle::DailyForecastFloatingBars ||
         page.style == HistoryChartStyle::DailyForecastLine;
     if (available && (!snapshotParsed || feedRevision != lastSnapshotRevision ||
@@ -54,6 +55,8 @@ void refreshSnapshotHistoryPage(const HistoryChartPage &page)
                 error = parsePrecipitationDailyHistory(payload.c_str(), snapshotHistories);
             else if (hourlyTemperature)
                 error = parseTemperatureHourlyForecast(payload.c_str(), snapshotHistories);
+            else if (hourlyHumidity)
+                error = parseHumidityHourlyForecast(payload.c_str(), snapshotHistories);
             else if (dailyForecast)
                 error = parseDailyForecastHistory(
                     payload.c_str(), snapshotFields, page.seriesCount, snapshotHistories);
@@ -81,8 +84,9 @@ void refreshSnapshotHistoryPage(const HistoryChartPage &page)
     }
     int64_t dailyEnd = 0;
     const int64_t now = static_cast<int64_t>(time(nullptr));
-    const bool oldWindow = hourlyTemperature
-        ? !currentTemperatureForecastHour(now, dailyEnd) ||
+    const bool hourlyForecast = hourlyTemperature || hourlyHumidity;
+    const bool oldWindow = hourlyForecast
+        ? !currentLocalForecastHour(now, dailyEnd) ||
             dailyEnd < snapshotHistories[0].startUtc || dailyEnd >= snapshotHistories[0].endUtc
         : daily
         ? !completedHistoryEndUtc(now, dailyEnd) || dailyEnd > snapshotHistories[0].endUtc

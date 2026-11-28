@@ -118,6 +118,8 @@ const AdafruitIOFeedDefinition AIO_FEEDS[] = {
     {"pages.baro-trend", "Barometer Trend", "Barometer", AdafruitIOValueType::LongText, "hPa", true, AdafruitIORefreshPolicy::PagePeriodic},
     {"pages.om-sun", "Clouds and Sunshine", "Clouds", AdafruitIOValueType::LongText, "%", true, AdafruitIORefreshPolicy::PagePeriodic, 60},
     {"pages.prcp-line", "Daily Precipitation History", "Precipitation", AdafruitIOValueType::LongText, "in", true, AdafruitIORefreshPolicy::PagePeriodic},
+    {"pages.p07-humid", "Humidity Page Values", "Humidity", AdafruitIOValueType::LongText, "%", true, AdafruitIORefreshPolicy::PagePeriodic},
+    {"pages.om-humid-avg", "Hourly Humidity and Seven Day Bounds", "Humidity", AdafruitIOValueType::LongText, "%", true, AdafruitIORefreshPolicy::PagePeriodic, 30},
 };
 
 const size_t AIO_FEED_COUNT = sizeof(AIO_FEEDS) / sizeof(AIO_FEEDS[0]);

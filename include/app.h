@@ -41,6 +41,8 @@ enum Screen
     SCREEN_SYSTEM,
     SCREEN_TOOLS,
     SCREEN_TOUCH_CALIBRATION,
+    SCREEN_HUMIDITY,
+    SCREEN_HUMIDITY_HOURLY,
     SCREEN_COUNT   // keep last
 };
 
@@ -115,6 +117,18 @@ void drawDetailsScreen();
 void enterDetailsScreen();
 void handleDetailsTouch(int x, int y);
 void refreshDetailsResults();
+
+// humidity_screen.cpp
+void drawHumidityScreen();
+void enterHumidityScreen();
+void handleHumidityTouch(int x, int y);
+void refreshHumidityResults();
+
+// humidity_hourly_screen.cpp
+void drawHumidityHourlyScreen();
+void enterHumidityHourlyScreen();
+void handleHumidityHourlyTouch(int x, int y);
+void refreshHumidityHourlyResults();
 
 // precipitation_screen.cpp
 void drawPrecipitationScreen();

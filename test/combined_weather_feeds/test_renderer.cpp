@@ -4,10 +4,11 @@
 #include "widgets/line_chart_widget.h"
 #include "screens/clouds_history.h"
 #include "screens/precipitation_daily_history.h"
-#include "screens/temperature_hourly_forecast.h"
+#include "screens/hourly_forecast.h"
 #include "clouds_fixture.h"
 #include "temperature_daily_fixture.h"
 #include "temperature_hourly_fixture.h"
+#include "humidity_hourly_fixture.h"
 #include "wind_daily_fixture.h"
 
 #include <cstdlib>
@@ -36,6 +37,8 @@ static size_t precipitationDraws = 0;
 static double precipitationDivider = NAN;
 static size_t hourlyTemperatureDraws = 0;
 static double hourlyTemperatureCutoff = NAN;
+static size_t hourlyHumidityDraws = 0;
+static double hourlyHumidityCutoff = NAN;
 
 static void setTestTimezone(const char *zone)
 {
@@ -179,6 +182,7 @@ bool drawFloatingBarChartWidget(const LineChartWidgetOptions &chart, const LineC
     return true;
 }
 static HistoryChartScale scale(double, double) { return {1, 5}; }
+static HistoryChartScale humidityScale(double, double) { return {10, 20}; }
 
 bool drawBarLineChartWidget(const LineChartWidgetOptions &chart,
                             const LineChartPoint *sunshine,
@@ -228,31 +232,55 @@ bool drawPressureTrendChartWidget(const LineChartWidgetOptions &chart,
 bool drawFloatingBarLineChartWidget(const LineChartWidgetOptions &chart,
                                     const LineChartPoint *lower,
                                     const LineChartPoint *upper,
-                                    const LineChartPoint *temperature, size_t count,
+                                    const LineChartPoint *line, size_t count,
                                     double width, uint16_t color)
 {
-    ++hourlyTemperatureDraws;
+    if (chart.referenceLineY == 32)
+    {
+        ++hourlyTemperatureDraws;
+        int64_t hour = 0;
+        check(currentTemperatureForecastHour(static_cast<int64_t>(time(nullptr)), hour) &&
+              chart.futureLineStartX == static_cast<double>(hour),
+              "hourly color cutoff follows the current local hour");
+        hourlyTemperatureCutoff = chart.futureLineStartX;
+        check(count == 24 && width == 3600 && chart.maximumX - chart.minimumX == 86400 &&
+              chart.rangeBarsStartAtX && chart.lineColor == CYD_LIGHT_GRAY &&
+              chart.lineWidth == 3 && color == CYD_MAGENTA &&
+              chart.futureLineColor == CYD_YELLOW &&
+              chart.referenceLineY == 32 && chart.referenceLineColor == CYD_RED &&
+              std::isnan(chart.pastForecastX) &&
+              std::fabs(chart.minimumY - 20.71) < 1e-5 &&
+              std::fabs(chart.maximumY - 83.1) < 1e-5,
+              "hourly chart uses gray statistical band, magenta/yellow line and freezing reference");
+        for (size_t i = 0; i < count; ++i)
+            check(lower[i].x == chart.minimumX + i * 3600 && upper[i].x == lower[i].x &&
+                  line[i].x == lower[i].x &&
+                  std::fabs(lower[i].y - HOURLY_LOWER_BOUNDS[i]) < 1e-5 &&
+                  std::fabs(upper[i].y - HOURLY_UPPER_BOUNDS[i]) < 1e-5 &&
+                  std::fabs(line[i].y - HOURLY_TEMPERATURES[i]) < 1e-5,
+                  "hourly temperature renderer preserves supplied values");
+        return true;
+    }
+
+    ++hourlyHumidityDraws;
     int64_t hour = 0;
-    check(currentTemperatureForecastHour(static_cast<int64_t>(time(nullptr)), hour) &&
+    check(currentLocalForecastHour(static_cast<int64_t>(time(nullptr)), hour) &&
           chart.futureLineStartX == static_cast<double>(hour),
-          "hourly color cutoff follows the current local hour");
-    hourlyTemperatureCutoff = chart.futureLineStartX;
-    check(count == 24 && width == 3600 && chart.maximumX - chart.minimumX == 86400 &&
+          "hourly humidity color cutoff follows the current local hour");
+    hourlyHumidityCutoff = chart.futureLineStartX;
+    check(count == 3 && width == 3600 && chart.maximumX - chart.minimumX == 86400 &&
           chart.rangeBarsStartAtX && chart.lineColor == CYD_LIGHT_GRAY &&
           chart.lineWidth == 3 && color == CYD_MAGENTA &&
-          chart.futureLineColor == CYD_YELLOW &&
-          chart.referenceLineY == 32 && chart.referenceLineColor == CYD_RED &&
-          std::isnan(chart.pastForecastX) &&
-          std::fabs(chart.minimumY - 20.71) < 1e-5 &&
-          std::fabs(chart.maximumY - 83.1) < 1e-5,
-          "hourly chart uses gray statistical band, magenta/yellow temperature and red freezing line");
-    for (size_t i = 0; i < count; ++i)
-        check(lower[i].x == chart.minimumX + i * 3600 && upper[i].x == lower[i].x &&
-              temperature[i].x == lower[i].x &&
-              std::fabs(lower[i].y - HOURLY_LOWER_BOUNDS[i]) < 1e-5 &&
-              std::fabs(upper[i].y - HOURLY_UPPER_BOUNDS[i]) < 1e-5 &&
-              std::fabs(temperature[i].y - HOURLY_TEMPERATURES[i]) < 1e-5,
-              "hourly renderer preserves exact hour endpoints and all three supplied values");
+          chart.futureLineColor == CYD_GREEN &&
+          std::isnan(chart.referenceLineY) && std::isnan(chart.pastForecastX) &&
+          chart.yTickInterval == 10 && chart.yLabelInterval == 20 &&
+          std::fabs(chart.minimumY - 58) < 1e-5 &&
+          std::fabs(chart.maximumY - 94) < 1e-5,
+          "hourly humidity uses a gray 1 SD band and magenta/green lines without freezing reference");
+    check(lower[0].y == 68 && upper[0].y == 80 && line[0].y == 74 &&
+          std::isnan(line[1].y) && lower[2].y == 69 && upper[2].y == 83 &&
+          line[2].y == 76,
+          "hourly humidity renderer preserves bounds, values and null gaps");
     return true;
 }
 
@@ -583,6 +611,46 @@ int main()
     refreshHistoryChartData(hourlyPage, trends, status, false, 32);
     check(hourlyTemperatureDraws == 3 && graphics.printed.back() == "No hourly temperatures",
           "empty hourly chart has an explicit message");
+
+    static const HistoryChartSeries humidityHourlySeries[] = {
+        {"pages.om-humid-avg", HistoryAggregation::Minimum, CYD_LIGHT_GRAY, "Lower"},
+        {"pages.om-humid-avg", HistoryAggregation::Maximum, CYD_LIGHT_GRAY, "Upper"},
+        {"pages.om-humid-avg", HistoryAggregation::Average, CYD_MAGENTA, "Humidity"},
+    };
+    const HistoryChartPage humidityHourlyPage = {
+        "Hourly Humidity", humidityHourlySeries, 3, 86400, 3600, "24 hours", " %",
+        0, 10, false, humidityScale, HistoryChartStyle::HourlyHumidityBand,
+    };
+    check(!parseHumidityHourlyForecast(HOURLY_HUMIDITY_SNAPSHOT, trends),
+          "parse hourly humidity renderer fixture");
+    setTestTimezone("UTC0");
+    drawHistoryChartFrame(humidityHourlyPage);
+    ++status.revision;
+    refreshHistoryChartData(humidityHourlyPage, trends, status, false);
+    check(hourlyHumidityDraws == 1 &&
+          std::find(graphics.printed.begin(), graphics.printed.end(), "11/16 00:00") != graphics.printed.end() &&
+          std::find(graphics.printed.begin(), graphics.printed.end(), "24:00") != graphics.printed.end() &&
+          std::find(graphics.printed.begin(), graphics.printed.end(), "3 hours") != graphics.printed.end() &&
+          std::find(graphics.printed.begin(), graphics.printed.end(), "Humidity ") != graphics.printed.end() &&
+          std::find(graphics.printed.begin(), graphics.printed.end(), "+/-1 SD ") != graphics.printed.end() &&
+          std::find(graphics.printed.begin(), graphics.printed.end(), "Past  ") != graphics.printed.end() &&
+          std::find(graphics.printed.begin(), graphics.printed.end(), "Forecast (%)") != graphics.printed.end(),
+          "hourly humidity labels its statistical band, colored lines and local-day axis");
+    refreshHistoryChartData(humidityHourlyPage, trends, status, false);
+    check(hourlyHumidityDraws == 1, "unchanged hourly humidity chart is not redrawn");
+    const double previousHumidityHour = hourlyHumidityCutoff;
+    setTestTimezone("UTC-1");
+    refreshHistoryChartData(humidityHourlyPage, trends, status, false);
+    check(hourlyHumidityDraws == 2 &&
+          hourlyHumidityCutoff != previousHumidityHour,
+          "humidity forecast cutoff advances on local hour rollover");
+    check(!parseHumidityHourlyForecast("[]", trends),
+          "parse empty hourly humidity renderer fixture");
+    ++status.revision;
+    refreshHistoryChartData(humidityHourlyPage, trends, status, false);
+    check(hourlyHumidityDraws == 2 && graphics.printed.back() == "No hourly humidity",
+          "empty hourly humidity chart has an explicit message");
+
     std::printf("PASS: %zu history renderer memory checks\n", checks);
     return 0;
 }

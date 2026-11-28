@@ -27,7 +27,9 @@ enum Screen
     SCREEN_BAROMETER_HISTORY,
     SCREEN_BAROMETER_TREND,
     SCREEN_ASTRONOMICAL,
-    SCREEN_AQI
+    SCREEN_AQI,
+    SCREEN_HUMIDITY,
+    SCREEN_HUMIDITY_HOURLY
 };
 struct AppState { Screen currentScreen; };
 extern AppState state;
@@ -118,6 +120,14 @@ void drawTemperatureHourlyScreen();
 void refreshTemperatureHourlyResults();
 void handleTemperatureHourlyTouch(int, int);
 void enterWindDirectionScreen();
+void enterHumidityScreen();
+void drawHumidityScreen();
+void refreshHumidityResults();
+void handleHumidityTouch(int, int);
+void enterHumidityHourlyScreen();
+void drawHumidityHourlyScreen();
+void refreshHumidityHourlyResults();
+void handleHumidityHourlyTouch(int, int);
 void enterCloudsScreen();
 void drawCloudsScreen();
 void refreshCloudsResults();

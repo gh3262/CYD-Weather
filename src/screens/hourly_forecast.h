@@ -1,9 +1,9 @@
-#ifndef TEMPERATURE_HOURLY_FORECAST_H
-#define TEMPERATURE_HOURLY_FORECAST_H
+#ifndef HOURLY_FORECAST_H
+#define HOURLY_FORECAST_H
 
 #include "screens/weather_snapshot_history.h"
 
-inline bool currentTemperatureForecastHour(int64_t now, int64_t &hour)
+inline bool currentLocalForecastHour(int64_t now, int64_t &hour)
 {
     int64_t date;
     if (!completedHistoryEndUtc(now, date))
@@ -16,19 +16,24 @@ inline bool currentTemperatureForecastHour(int64_t now, int64_t &hour)
     return true;
 }
 
-inline const char *parseTemperatureHourlyForecast(
-    const char *json, SnapshotHistoryResult results[],
+inline bool currentTemperatureForecastHour(int64_t now, int64_t &hour)
+{
+    return currentLocalForecastHour(now, hour);
+}
+
+inline const char *parseHourlyForecast(
+    const char *json, const char *valueField, SnapshotHistoryResult results[],
     ArduinoJson::Allocator *allocator = nullptr)
 {
     const SnapshotHistoryField fields[] = {
         {"lower_bound", HistoryAggregation::Minimum},
         {"upper_bound", HistoryAggregation::Maximum},
-        {"temperature_2m", HistoryAggregation::Average},
+        {valueField, HistoryAggregation::Average},
     };
     std::unique_ptr<SnapshotHistoryResult[]> parsed(
         new (std::nothrow) SnapshotHistoryResult[3]);
     if (!parsed)
-        return "insufficient memory for hourly temperature staging";
+        return "insufficient memory for hourly forecast staging";
     size_t count = 0;
     int64_t start = 0;
     int64_t last = 0;
@@ -40,11 +45,11 @@ inline const char *parseTemperatureHourlyForecast(
             if (!count)
                 start = timestamp - timestamp % 86400;
             if (count == 24)
-                validationError = "too many hourly temperatures";
+                validationError = "too many hourly readings";
             else if (count && timestamp <= last)
-                validationError = "hourly temperatures must be ordered and unique";
+                validationError = "hourly readings must be ordered and unique";
             else if (timestamp >= start + 86400)
-                validationError = "hourly temperatures must share one local date";
+                validationError = "hourly readings must share one local date";
             else if (values[0] > values[1])
                 validationError = "hourly lower bound exceeds upper bound";
             if (validationError)
@@ -79,6 +84,20 @@ inline const char *parseTemperatureHourlyForecast(
         results[s] = std::move(parsed[s]);
     }
     return nullptr;
+}
+
+inline const char *parseTemperatureHourlyForecast(
+    const char *json, SnapshotHistoryResult results[],
+    ArduinoJson::Allocator *allocator = nullptr)
+{
+    return parseHourlyForecast(json, "temperature_2m", results, allocator);
+}
+
+inline const char *parseHumidityHourlyForecast(
+    const char *json, SnapshotHistoryResult results[],
+    ArduinoJson::Allocator *allocator = nullptr)
+{
+    return parseHourlyForecast(json, "relative_humidity_2m", results, allocator);
 }
 
 #endif

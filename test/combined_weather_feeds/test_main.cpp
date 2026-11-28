@@ -6,14 +6,16 @@
 #undef private
 #include "screens/text_table_page.h"
 #include "screens/weather_page_values.h"
+#include "screens/humidity_page_values.h"
 #include "screens/aqi_page_values.h"
 #include "screens/temperature_page_values.h"
 #include "screens/precipitation_page_values.h"
 #include "screens/precipitation_daily_history.h"
-#include "screens/temperature_hourly_forecast.h"
+#include "screens/hourly_forecast.h"
 #include "screens/barometer_trend_history.h"
 #include "screens/clouds_history.h"
 #include "clouds_fixture.h"
+#include "humidity_hourly_fixture.h"
 #include "temperature_daily_fixture.h"
 #include "temperature_hourly_fixture.h"
 #include "wind_daily_fixture.h"
@@ -162,6 +164,8 @@ void drawCurrentScreen()
     case SCREEN_CLOUDS: drawCloudsScreen(); break;
     case SCREEN_ASTRONOMICAL: drawAstronomicalScreen(); break;
     case SCREEN_AQI: drawAqiScreen(); break;
+    case SCREEN_HUMIDITY: drawHumidityScreen(); break;
+    case SCREEN_HUMIDITY_HOURLY: drawHumidityHourlyScreen(); break;
     default: break;
     }
 }
@@ -231,6 +235,10 @@ static const char *baroPage =
     "\"1014.04\",\"rising\",\"1015.74\",\"steady\",\"1019.44\",\"steady\"]";
 static const char *astroPage =
     "[\"6:23 AM\",\"5:01 PM\",\"3:49 AM\",\"3:19 PM\",\"Waning Crescent\"]";
+static const char *humidityPage =
+    "[\"74\",\"33.6\",\"41.3\",\"75\",\"33.5\",\"40.8\","
+    "\"77\",\"33.4\",\"40.0\",\"82\",\"33.4\",\"38.4\","
+    "\"76\",\"35.9\",\"43.0\",\"77\",\"45.5\",\"52.5\"]";
 static const char *parsePayload(const std::string &key, const char *payload)
 {
     TemperaturePageValues temperatures;
@@ -238,6 +246,7 @@ static const char *parsePayload(const std::string &key, const char *payload)
     WindPageValues wind;
     BarometerPageValues barometer;
     AstronomicalPageValues astronomical;
+    HumidityPageValues humidity;
     int daylight = 0;
     if (key == "pages.p06-aqi")
     {
@@ -245,6 +254,7 @@ static const char *parsePayload(const std::string &key, const char *payload)
         const DeserializationError error = deserializeJson(document, payload);
         return error ? error.c_str() : validateAqiPageValues(document);
     }
+    if (key == "pages.p07-humid") return parseHumidityPageValues(payload, humidity);
     if (key == "pages.p01-temp") return parseTemperaturePageValues(payload, temperatures);
     if (key == "pages.p02-precipitation") return parsePrecipitationPageValues(payload, precipitation);
     if (key == "pages.p03-wind") return parseWindPageValues(payload, wind);
@@ -510,6 +520,29 @@ static void testHourlyTemperatureParser()
           "fixed wall-clock axis represents DST hours without reordering or shifting");
 }
 
+static void testHourlyHumidityParser()
+{
+    SnapshotHistoryResult hourly[3];
+    check(!parseHumidityHourlyForecast(HOURLY_HUMIDITY_SNAPSHOT, hourly),
+          "hourly humidity snapshot parses");
+    int64_t midnight = 0;
+    check(parseSnapshotDate("20261116", midnight) &&
+          hourly[0].startUtc == midnight && hourly[0].endUtc == midnight + 86400 &&
+          hourly[0].bucketSeconds == 3600 && hourly[0].buckets.size() == 3,
+          "hourly humidity uses a one-day hourly frame without filling missing hours");
+    check(hourly[0].buckets[0].latest == 68 &&
+          hourly[1].buckets[0].latest == 80 &&
+          hourly[2].buckets[0].latest == 74 &&
+          !hourly[2].buckets[1].count &&
+          hourly[2].buckets[2].latest == 76,
+          "hourly humidity plots supplied bounds and humidity while preserving null gaps");
+    check(parseHumidityHourlyForecast(
+              "[{\"ts\":\"2026111600\",\"humidity_2m\":74,"
+              "\"lower_bound\":68,\"upper_bound\":80}]", hourly) &&
+          hourly[2].buckets.size() == 3 && hourly[2].buckets[0].latest == 74,
+          "hourly humidity rejects an unexpected value field atomically");
+}
+
 int main(int argc, char **argv)
 {
 #ifdef _WIN32
@@ -570,6 +603,23 @@ int main(int argc, char **argv)
           "nonfinite numeric strings cannot replace wind rows");
     check(parseBarometerPageValues("[true,\"steady\"]", barometer),
           "invalid barometer types/length rejected");
+    HumidityPageValues humidity;
+    check(!parseHumidityPageValues(humidityPage, humidity) &&
+          std::strcmp(humidity[0].data(), "74") == 0 &&
+          std::strcmp(humidity[17].data(), "52.5") == 0,
+          "humidity page preserves six row-major humidity/dewpoint/temperature readings");
+    const HumidityPageValues previousHumidity = humidity;
+    for (const char *invalid : {
+        "[]",
+        "[\"101\",\"33.6\",\"41.3\",\"75\",\"33.5\",\"40.8\","
+        "\"77\",\"33.4\",\"40.0\",\"82\",\"33.4\",\"38.4\","
+        "\"76\",\"35.9\",\"43.0\",\"77\",\"45.5\",\"52.5\"]",
+        "[\"74\",\"NaN\",\"41.3\",\"75\",\"33.5\",\"40.8\","
+        "\"77\",\"33.4\",\"40.0\",\"82\",\"33.4\",\"38.4\","
+        "\"76\",\"35.9\",\"43.0\",\"77\",\"45.5\",\"52.5\"]"})
+        check(parseHumidityPageValues(invalid, humidity) &&
+              humidity == previousHumidity,
+              "invalid humidity snapshot is rejected atomically");
 
     const SnapshotHistoryField windFields[] = {
         {"speed", HistoryAggregation::Average},
@@ -680,6 +730,64 @@ int main(int argc, char **argv)
               histories[0].sampleCount == 72, "streaming parser strictly validates array boundaries");
 
     check(adafruitIOManager.begin(), "fake manager starts");
+    testHourlyHumidityParser();
+    cache("pages.p07-humid", humidityPage);
+    const size_t humidityTextStart = graphics.textRecords.size();
+    enterHumidityScreen();
+    assertOnlyFeed("pages.p07-humid");
+    check(state.currentScreen == SCREEN_HUMIDITY,
+          "Humidity entry selects its registered screen");
+    check(navLabels[1] == "Hourly", "Humidity page exposes Hourly");
+    handleHumidityTouch(2, 0);
+    check(state.currentScreen == SCREEN_HUMIDITY_HOURLY,
+          "Humidity Hourly opens its chart");
+    assertOnlyFeed("pages.om-humid-avg", 30);
+    check(displayedWindow == 86400 && displayedBucket == 3600 &&
+          std::isnan(displayedReferenceLineY) &&
+          adafruitIOManager._numericSeriesCount == 0,
+          "Hourly Humidity uses a 24-hour snapshot without a freezing reference line");
+    cache("pages.om-humid-avg", HOURLY_HUMIDITY_SNAPSHOT);
+    refreshHumidityHourlyResults();
+    check(displayedStatus.state == NumericHistoryState::Ready &&
+          displayed[0].buckets.size() == 3 &&
+          displayed[2].buckets[0].latest == 74,
+          "Hourly Humidity sends the parsed forecast to the shared renderer");
+    handleHumidityHourlyTouch(1, 0);
+    check(state.currentScreen == SCREEN_HUMIDITY, "Hourly Humidity Back returns to Humidity");
+    const char *humidityCells[] = {
+        "Time", "Humid", "Dew Pt", "Temp", "Current",
+        "74%", "33.6", "41.3", "24 Hours", "77%", "45.5", "52.5",
+    };
+    for (const char *cell : humidityCells)
+    {
+        bool found = false;
+        for (size_t i = humidityTextStart; i < graphics.textRecords.size(); ++i)
+            found = found || graphics.textRecords[i].text == cell;
+        check(found, "Humidity table renders the requested headings and values");
+    }
+    bool headersMatchWindFont = false;
+    bool firstRowMovedDown = false;
+    for (size_t i = humidityTextStart; i < graphics.textRecords.size(); ++i)
+    {
+        const auto &record = graphics.textRecords[i];
+        if (record.text == "Humid")
+            headersMatchWindFont = record.x == 105 && record.y == 47 &&
+                record.font == FONT_MONO_SMALL && record.size == 1;
+        if (record.text == "Dew Pt")
+            headersMatchWindFont = headersMatchWindFont && record.x == 175 &&
+                record.y == 47 && record.font == FONT_MONO_SMALL && record.size == 1;
+        if (record.text == "Temp")
+            headersMatchWindFont = headersMatchWindFont && record.x == 252 &&
+                record.y == 47 && record.font == FONT_MONO_SMALL && record.size == 1;
+        if (record.text == "74%")
+            firstRowMovedDown = record.x == 120 && record.y == 76 &&
+                record.font == FONT_MONO_SMALL;
+    }
+    check(headersMatchWindFont, "Humidity headers use Wind font and requested columns");
+    check(firstRowMovedDown, "Humidity table body starts 10 pixels lower");
+    handleHumidityTouch(1, 0);
+    check(state.currentScreen == SCREEN_DETAILS, "Humidity Back returns to Details");
+
     cache("pages.p01-temp", "[71.4,70.6,75.0,48.95,75.2,70.9]");
     enterTemperaturesScreen();
     assertOnlyFeed("pages.p01-temp");

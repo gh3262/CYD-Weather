@@ -24,7 +24,7 @@ static const TextTableButton DETAIL_BUTTONS[GRID_COLUMNS * GRID_ROWS] = {
     {"Baro", enterBarometerScreen},
     {"Clouds", enterCloudsScreen},
     {"Precip", enterPrecipitationScreen},
-    {nullptr, nullptr},
+    {"Humid", enterHumidityScreen},
     {"Astro", enterAstronomicalScreen},
     {"AQI", enterAqiScreen},
 };

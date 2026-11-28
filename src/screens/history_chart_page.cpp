@@ -9,7 +9,7 @@
 
 #include "widgets/line_chart_widget.h"
 #include "screens/weather_snapshot_history.h"
-#include "screens/temperature_hourly_forecast.h"
+#include "screens/hourly_forecast.h"
 #include "memory_diagnostics.h"
 
 static bool historyActive = false;
@@ -59,6 +59,19 @@ static void drawHistorySummary(const HistoryChartPage &page,
         gfx->print("Temperature ");
         gfx->setTextColor(CYD_LIGHT_GRAY);
         gfx->print("7d +/-1 SD (F)");
+        gfx->setTextColor(COLOR_TEXT);
+        return;
+    }
+    if (page.style == HistoryChartStyle::HourlyHumidityBand)
+    {
+        gfx->setTextColor(CYD_MAGENTA);
+        gfx->print("Humidity ");
+        gfx->setTextColor(CYD_LIGHT_GRAY);
+        gfx->print("+/-1 SD ");
+        gfx->setTextColor(CYD_MAGENTA);
+        gfx->print("Past  ");
+        gfx->setTextColor(CYD_GREEN);
+        gfx->print("Forecast (%)");
         gfx->setTextColor(COLOR_TEXT);
         return;
     }
@@ -177,6 +190,8 @@ static void refreshHistoryChartResults(const HistoryChartPage &page,
     const bool precipitation = page.style == HistoryChartStyle::DailyPrecipitationBars;
     const bool forecastLine = page.style == HistoryChartStyle::DailyForecastLine;
     const bool hourlyTemperature = page.style == HistoryChartStyle::HourlyTemperatureBand;
+    const bool hourlyHumidity = page.style == HistoryChartStyle::HourlyHumidityBand;
+    const bool hourlyForecast = hourlyTemperature || hourlyHumidity;
     const bool forecast = clouds || precipitation || forecastLine ||
         page.style == HistoryChartStyle::DailyForecastFloatingBars;
     const bool daily = dailyBars || floatingBars || clouds || precipitation || forecastLine;
@@ -184,12 +199,12 @@ static void refreshHistoryChartResults(const HistoryChartPage &page,
     if (forecast && !completedHistoryEndUtc(static_cast<int64_t>(time(nullptr)), forecastDay))
         forecastDay = 0;
     int64_t forecastHour = 0;
-    if (hourlyTemperature &&
-        !currentTemperatureForecastHour(static_cast<int64_t>(time(nullptr)), forecastHour))
+    if (hourlyForecast &&
+        !currentLocalForecastHour(static_cast<int64_t>(time(nullptr)), forecastHour))
         forecastHour = 0;
     if (status.revision == renderedRevision && stale == renderedStale &&
         hasData == renderedHasData && (!forecast || forecastDay == renderedForecastDay) &&
-        (!hourlyTemperature || forecastHour == renderedForecastHour))
+        (!hourlyForecast || forecastHour == renderedForecastHour))
         return;
 
     const uint32_t startedAt = millis();
@@ -266,6 +281,8 @@ static void refreshHistoryChartResults(const HistoryChartPage &page,
             ? String(stale ? "No daily readings (stale)" : "No daily readings")
             : hourlyTemperature
             ? String(stale ? "No hourly temperatures (stale)" : "No hourly temperatures")
+            : hourlyHumidity
+            ? String(stale ? "No hourly humidity (stale)" : "No hourly humidity")
             : stale ? String("No readings (stale history)") :
             String(invalidCount ? "No valid readings in last " :
                 "No readings in last ") + page.windowText;
@@ -304,7 +321,7 @@ static void refreshHistoryChartResults(const HistoryChartPage &page,
                 const int64_t end = min(
                     bucket.startUtc + history.bucketSeconds, history.endUtc);
                 points[s][index++] = {
-                    hourlyTemperature ? static_cast<double>(start) : start + (end - start) / 2.0,
+                    hourlyForecast ? static_cast<double>(start) : start + (end - start) / 2.0,
                     dailyBars && bucket.count == 0 ? 0.0 :
                         bucket.value(history.aggregation),
                 };
@@ -343,10 +360,12 @@ static void refreshHistoryChartResults(const HistoryChartPage &page,
         chart.zeroBarColor = CYD_YELLOW;
         if (clouds)
             chart.lineWidth = 3;
-        if (hourlyTemperature)
+        if (hourlyForecast)
         {
             chart.rangeBarsStartAtX = true;
             chart.lineWidth = 3;
+            if (hourlyHumidity)
+                chart.futureLineColor = CYD_GREEN;
             if (forecastHour)
                 chart.futureLineStartX = static_cast<double>(forecastHour);
             else
@@ -363,7 +382,7 @@ static void refreshHistoryChartResults(const HistoryChartPage &page,
             else
                 Serial.printf("%s: local date unavailable for Past/Forecast divider.\n", page.title);
         }
-        const bool drawn = hourlyTemperature
+        const bool drawn = hourlyForecast
             ? drawFloatingBarLineChartWidget(chart, points[0].get(), points[1].get(),
                                              points[2].get(), window.buckets.size(),
                                              window.bucketSeconds, page.series[2].color)
@@ -405,7 +424,7 @@ static void refreshHistoryChartResults(const HistoryChartPage &page,
             gfx->print("Stale");
         }
         gfx->setTextColor(COLOR_TEXT);
-        if (hourlyTemperature)
+        if (hourlyForecast)
         {
             const time_t date = static_cast<time_t>(window.startUtc);
             struct tm calendar;
@@ -419,7 +438,7 @@ static void refreshHistoryChartResults(const HistoryChartPage &page,
         }
         else
             drawHistoryTimes(window, daily);
-        const String count = hourlyTemperature ? String(window.buckets.size()) + " hours" :
+        const String count = hourlyForecast ? String(window.buckets.size()) + " hours" :
             trendBars ? String(window.buckets.size()) + " bars" :
             floatingBars ? String(pairedDays) + "/" +
                 String(window.buckets.size()) + " days" :
