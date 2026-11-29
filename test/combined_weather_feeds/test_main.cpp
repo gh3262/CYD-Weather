@@ -11,6 +11,7 @@
 #include "screens/temperature_page_values.h"
 #include "screens/precipitation_page_values.h"
 #include "screens/precipitation_daily_history.h"
+#include "screens/precipitation_hourly_forecast.h"
 #include "screens/hourly_forecast.h"
 #include "screens/barometer_trend_history.h"
 #include "screens/clouds_history.h"
@@ -1021,11 +1022,12 @@ int main(int argc, char **argv)
     assertOnlyFeed("pages.p02-precipitation");
     check(std::find(graphics.printed.begin(), graphics.printed.end(), "15%") !=
           graphics.printed.end(), "promoted precipitation page preserves percent formatting");
-    check(navLabels[1] == "Daily", "precipitation Daily button occupies position two");
+    check(navLabels[1] == "Daily" && navLabels[2] == "Hourly",
+          "precipitation shows Daily and Hourly");
     navLabels[2].clear();
     handlePrecipitationTouch(2, 0);
     check(state.currentScreen == SCREEN_PRECIPITATION_DAILY, "precipitation Daily route");
-    check(navLabels[2] == "History", "daily precipitation shows History in position three");
+    check(navLabels[2] == "Hourly", "daily precipitation shows Hourly in position three");
     assertOnlyFeed("pages.om-precip", 60);
     check(std::isnan(displayedReferenceLineY), "other pages do not retain the freezing line");
     {
@@ -1114,25 +1116,147 @@ int main(int argc, char **argv)
     navLabels[1].clear();
     handlePrecipitationDailyTouch(3, 0);
     check(state.currentScreen == SCREEN_PRECIPITATION_HISTORY &&
-          navLabels[1] == "Daily", "daily History opens history with Daily in position two");
-    assertOnlyFeed("pages.prcp-line");
+          navLabels[1] == "Daily", "daily Hourly opens hourly with Daily in position two");
+    assertOnlyFeed("pages.om-hrlyprec", 60);
     navLabels[2].clear();
     handlePrecipitationHistoryTouch(2, 0);
     check(state.currentScreen == SCREEN_PRECIPITATION_DAILY &&
-          navLabels[2] == "History", "history Daily returns to daily with History in position three");
+          navLabels[2] == "Hourly", "hourly Daily returns to daily with Hourly in position three");
     assertOnlyFeed("pages.om-precip", 60);
     handlePrecipitationDailyTouch(1, 0);
     check(state.currentScreen == SCREEN_PRECIPITATION, "daily precipitation Back route");
     handlePrecipitationTouch(3, 0);
-    assertOnlyFeed("pages.prcp-line");
-    check(displayedWindow == 30 * 86400 && displayedBucket == 86400, "precipitation 30-day frame");
-    cache("pages.prcp-line", "[{\"ts\":\"20261104\",\"prcp\":0.12}]");
+    assertOnlyFeed("pages.om-hrlyprec", 60);
+    check(adafruitIOManager._numericSeriesCount == 0,
+          "hourly precipitation cancels raw history");
+    {
+        const int feed = adafruitIOManager.findFeed("pages.om-hrlyprec");
+        size_t historyCount = 0;
+        check(!adafruitIOManager._feedCache[feed].attempted,
+              "hourly precipitation fetch is immediately due");
+        for (size_t i = 0; i < AIO_FEED_COUNT; ++i)
+        {
+            auto &entry = adafruitIOManager._feedCache[i];
+            entry.attempted = true;
+            entry.failed = false;
+            entry.lastAttempt = testMillis;
+        }
+        check(adafruitIOManager.findDueFeed(testMillis + 3599999U, historyCount) != feed,
+              "hourly precipitation is not due before one hour");
+        for (size_t i = 0; i < AIO_FEED_COUNT; ++i)
+            if (static_cast<int>(i) != feed)
+                adafruitIOManager._feedCache[i].lastAttempt = testMillis + 3600000U;
+        check(adafruitIOManager.findDueFeed(testMillis + 3600000U, historyCount) == feed,
+              "hourly precipitation is due at one hour");
+    }
+    std::string hourlyPrecipitation = "[";
+    const char *const dates[] = {"11-29", "11-30", "12-1"};
+    for (int day = 0; day < 3; ++day)
+        for (int hour = 0; hour < 24; ++hour)
+        {
+            hourlyPrecipitation += (day || hour ? "," : "");
+            hourlyPrecipitation += "{\"day\":\"" + std::string(dates[day]) +
+                "\",\"hour\":" + std::to_string(hour) +
+                ",\"primary_precipitation_type\":" + std::to_string(day == 0 && hour < 4 ? hour : 0) +
+                ",\"precipitation_probability\":" +
+                std::to_string(hour == 1 ? 0 : hour == 2 ? 73 : hour == 3 ? 100 : 59) + "}";
+        }
+    hourlyPrecipitation += "]";
+    HourlyPrecipitationForecast parsedPrecipitation = {};
+    check(!parseHourlyPrecipitationForecast(hourlyPrecipitation.c_str(), parsedPrecipitation) &&
+          std::string(parsedPrecipitation.days[2].date) == "12-1" &&
+          parsedPrecipitation.days[0].hours[2].probability == 73,
+          "hourly parser preserves three dates and probabilities");
+    std::string invalidHourly = hourlyPrecipitation;
+    size_t invalidPos = invalidHourly.find("\"hour\":1");
+    invalidHourly.replace(invalidPos, std::string("\"hour\":1").size(), "\"hour\":0");
+    check(parseHourlyPrecipitationForecast(invalidHourly.c_str(), parsedPrecipitation) &&
+          parsedPrecipitation.days[0].hours[2].probability == 73,
+          "duplicate hour rejected without replacing the forecast");
+    invalidHourly = hourlyPrecipitation;
+    invalidPos = invalidHourly.find("\"precipitation_probability\":73");
+    invalidHourly.replace(invalidPos, std::string("\"precipitation_probability\":73").size(),
+                          "\"precipitation_probability\":101");
+    check(parseHourlyPrecipitationForecast(invalidHourly.c_str(), parsedPrecipitation),
+          "out of range probability rejected");
+    check(parseHourlyPrecipitationForecast("[]", parsedPrecipitation),
+          "missing hours rejected");
+    invalidHourly = hourlyPrecipitation;
+    invalidPos = invalidHourly.find("\"primary_precipitation_type\":1");
+    invalidHourly.replace(invalidPos, std::string("\"primary_precipitation_type\":1").size(),
+                          "\"primary_precipitation_type\":4");
+    check(parseHourlyPrecipitationForecast(invalidHourly.c_str(), parsedPrecipitation),
+          "unknown precipitation type rejected");
+    invalidHourly = hourlyPrecipitation;
+    invalidPos = invalidHourly.find("\"day\":\"11-29\"");
+    invalidHourly.replace(invalidPos, std::string("\"day\":\"11-29\"").size(),
+                          "\"day\":\"11-31\"");
+    check(parseHourlyPrecipitationForecast(invalidHourly.c_str(), parsedPrecipitation),
+          "invalid calendar date rejected");
+    invalidHourly = hourlyPrecipitation;
+    invalidPos = invalidHourly.find("\"precipitation_probability\":73");
+    invalidHourly.replace(invalidPos, std::string("\"precipitation_probability\":73").size(),
+                          "\"precipitation_probability\":101");
+    graphics.rects.clear();
+    graphics.textRecords.clear();
+    cache("pages.om-hrlyprec", hourlyPrecipitation.c_str());
     refreshPrecipitationHistoryResults();
-    check(displayed[0].buckets.size() == 1 &&
-          std::fabs(displayed[0].maximum - 0.12) < 1e-6,
-          "precipitation combined snapshot reaches renderer");
+    check(graphics.rects.size() == 148,
+          "hourly chart draws 72 hours, hour dividers and clears the page");
+    const auto &none = graphics.rects[1];
+    const auto &rain = graphics.rects[2];
+    const auto &showers = graphics.rects[3];
+    const auto &snow = graphics.rects[4];
+    check(none.x == 72 && none.y == 90 && none.height == 1 && none.color == CYD_YELLOW &&
+          rain.x == 82 && rain.height == 16 && rain.color == CYD_GRAY &&
+          showers.x == 92 && showers.height == 23 && showers.color == CYD_MAGENTA &&
+          snow.x == 102 && snow.height == 32 && snow.color == CYD_WHITE,
+          "none, rain, showers and snow use correct colors and probability heights");
+    check(graphics.rects[50].y == 134 && graphics.rects[99].y == 178,
+          "each day has its own horizontal baseline");
+    for (int day = 0; day < 3; ++day)
+        for (int hour = 0; hour <= 24; ++hour)
+        {
+            const auto &divider = graphics.rects[25 + day * 49 + hour];
+            check(divider.x == 72 + hour * 10 &&
+                  divider.y == 91 + day * 44 - 32 &&
+                  divider.width == 1 && divider.height == 32 &&
+                  divider.color == CYD_BLACK,
+                  "black dividers mark every hour across each row");
+        }
+    const char *const hourLabels[] = {"00", "03", "06", "09", "12",
+                                     "15", "18", "21", "24"};
+    for (int i = 0; i < 9; ++i)
+        check(std::find_if(graphics.textRecords.begin(), graphics.textRecords.end(),
+              [i, &hourLabels](const TestGraphics::Text &text) {
+                  return text.text == hourLabels[i] && text.y == 45 &&
+                      text.x == 72 + (i == 8 ? 228 : i * 30);
+              }) != graphics.textRecords.end(),
+              "time axis labels every three hours");
+    const size_t priorRects = graphics.rects.size();
+    refreshPrecipitationHistoryResults();
+    check(graphics.rects.size() == priorRects, "unchanged hourly forecast is not redrawn");
+    cache("pages.om-hrlyprec", invalidHourly.c_str());
+    graphics.textRecords.clear();
+    refreshPrecipitationHistoryResults();
+    check(std::find_if(graphics.textRecords.begin(), graphics.textRecords.end(),
+          [](const TestGraphics::Text &text) { return text.text == "Stale"; }) != graphics.textRecords.end() &&
+          graphics.rects[graphics.rects.size() - 26].color == CYD_YELLOW,
+          "invalid update retains the forecast and shows stale");
+    cache("pages.om-hrlyprec", hourlyPrecipitation.c_str());
+    graphics.textRecords.clear();
+    refreshPrecipitationHistoryResults();
+    check(std::find_if(graphics.textRecords.begin(), graphics.textRecords.end(),
+          [](const TestGraphics::Text &text) { return text.text == "Hourly chance"; }) != graphics.textRecords.end(),
+          "valid hourly update clears stale status");
+    testMillis += 7200001U;
+    graphics.textRecords.clear();
+    refreshPrecipitationHistoryResults();
+    check(std::find_if(graphics.textRecords.begin(), graphics.textRecords.end(),
+          [](const TestGraphics::Text &text) { return text.text == "Stale"; }) != graphics.textRecords.end(),
+          "hourly precipitation becomes stale after two polling intervals");
     handlePrecipitationHistoryTouch(1, 0);
-    check(state.currentScreen == SCREEN_PRECIPITATION, "precipitation history Back route");
+    check(state.currentScreen == SCREEN_PRECIPITATION, "hourly precipitation Back route");
 
     cache("pages.p03-wind", windPage);
     enterWindScreen();

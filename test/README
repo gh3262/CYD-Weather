@@ -228,9 +228,13 @@ local date change even without a new feed revision.
 Daily wind checks cover the supplied 28-day speed and gust snapshot, independent
 nulls, invalid updates, feed activation, and navigation. Renderer and widget
 checks cover line colors, date labels, and the moving Past/Forecast divider.
-Daily precipitation checks cover hourly feed activation, reciprocal History/Daily navigation, 28 dates,
+Daily precipitation checks cover hourly feed activation, reciprocal Hourly/Daily navigation, 28 dates,
 mixed rain/showers/snow proportions, dry and unknown-type hours, invalid update
 retention, fixed 24-hour scale, date rollover, and stacked bar colors.
+Hourly precipitation checks cover its 72-entry feed, dates across month boundaries,
+invalid input retention and recovery, navigation, polling, stale status, and
+per-hour colors and heights.
+It also verifies hourly dividers and three-hour axis labels.
 
 Humidity page checks cover the six row-major values, numeric/range validation,
 atomic rejection, feed activation, column headings and formatting, and Back

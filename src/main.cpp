@@ -297,14 +297,14 @@ static bool isHistoryChartScreen(Screen screen)
         screen == SCREEN_CLOUDS ||
         screen == SCREEN_PRECIPITATION_DAILY ||
         screen == SCREEN_WIND_HISTORY ||
-        screen == SCREEN_WIND_DAILY ||
-        screen == SCREEN_PRECIPITATION_HISTORY;
+        screen == SCREEN_WIND_DAILY;
 }
 
 // Screens whose data comes from timestamped history poll every interval too.
 static bool pollsEveryInterval(Screen screen)
 {
-    return isHistoryChartScreen(screen) || screen == SCREEN_WIND_DIRECTION;
+    return isHistoryChartScreen(screen) || screen == SCREEN_WIND_DIRECTION ||
+        screen == SCREEN_PRECIPITATION_HISTORY;
 }
 
 void drawCurrentScreen()

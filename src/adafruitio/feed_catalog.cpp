@@ -107,6 +107,7 @@ const AdafruitIOFeedDefinition AIO_FEEDS[] = {
     {"pages.om-temp", "Daily Temperatures and Forecast", "Temperature", AdafruitIOValueType::LongText, "F", true, AdafruitIORefreshPolicy::PagePeriodic, 60},
     {"pages.om-temp-avg", "Hourly Temperature and Seven Day Bounds", "Temperature", AdafruitIOValueType::LongText, "F", true, AdafruitIORefreshPolicy::PagePeriodic, 30},
     {"pages.om-precip", "Daily Precipitation and Forecast", "Precipitation", AdafruitIOValueType::LongText, "", true, AdafruitIORefreshPolicy::PagePeriodic, 60},
+    {"pages.om-hrlyprec", "Hourly Precipitation Forecast", "Precipitation", AdafruitIOValueType::LongText, "%", true, AdafruitIORefreshPolicy::PagePeriodic, 60},
     {"pages.p03-wind", "Wind Page Values", "Wind", AdafruitIOValueType::LongText, "mph", true, AdafruitIORefreshPolicy::PagePeriodic},
     {"pages.p04-baro", "Barometer Page Values", "Barometer", AdafruitIOValueType::LongText, "hPa", true, AdafruitIORefreshPolicy::PagePeriodic},
     {"pages.p05-astro", "Astronomical Page Values", "Light", AdafruitIOValueType::LongText, "", true, AdafruitIORefreshPolicy::PagePeriodic},

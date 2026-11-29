@@ -35,6 +35,7 @@ struct AppState { Screen currentScreen; };
 extern AppState state;
 
 static const uint16_t CYD_CYAN = 0x07ff;
+static const uint16_t CYD_BLACK = 0x0000;
 static const uint16_t CYD_GREEN = 0x07e0;
 static const uint16_t CYD_YELLOW = 0xffe0;
 static const uint16_t CYD_RED = 0xf800;
@@ -59,6 +60,7 @@ struct TestGraphics
     std::vector<std::string> printed;
     std::vector<Text> textRecords;
     std::vector<RoundedRect> roundedRects;
+    std::vector<RoundedRect> rects;
     int cursorX = 0, cursorY = 0, textSize = 1;
     int currentFont = 0;
     uint16_t textColor = 0;
@@ -76,7 +78,8 @@ struct TestGraphics
     void setTextSize(int size) { textSize = size; }
     void setTextColor(uint16_t color) { textColor = color; }
     void setTextWrap(bool) {}
-    void fillRect(int, int, int, int, uint16_t) {}
+    void fillRect(int x, int y, int w, int h, uint16_t color)
+    { rects.push_back({x, y, w, h, color}); }
     void fillRoundRect(int x, int y, int w, int h, int, uint16_t color)
     { roundedRects.push_back({x, y, w, h, color}); }
     void setCursor(int x, int y) { cursorX = x; cursorY = y; }

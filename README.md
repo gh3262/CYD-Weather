@@ -197,7 +197,7 @@ X coordinates are `double` so Unix timestamps retain their resolution.
 Callers can instead use sample positions `0` through `count - 1`, but must not
 label these as hourly data. Timestamped retrieval and aggregation live in the
 Adafruit IO manager, outside the widget; the Temperature, Barometer,
-Precipitation, and Wind History pages and Wind Direction use that path.
+and Wind History pages and Wind Direction use that path.
 
 To plot several lines on shared axes, pass an array of `LineChartSeries`
 (`points`, `pointCount`, `color`) to `drawLineChartSeriesWidget()`. Series are
@@ -392,9 +392,9 @@ produces a logged error and an explanatory Details message, not a truncated list
 |---|---|---|---|---|
 | Home | Now | Forecast | Details | System |
 | Details | Back | — | — | Home |
-| Precipitation | Back | Daily | History | Home |
-| Precipitation History | Back | Daily | — | Home |
-| Daily Precipitation | Back | — | History | Home |
+| Precipitation | Back | Daily | Hourly | Home |
+| Hourly Precipitation | Back | Daily | — | Home |
+| Daily Precipitation | Back | — | Hourly | Home |
 | Barometer | Back | — | History | Home |
 | Barometer History | Back | — | — | Home |
 | Wind | Back | Dir | Speed | Home |
@@ -571,30 +571,18 @@ route have been removed. Chance retains its percent suffix, type its six-charact
 display limit, and amount its inches formatting. Malformed snapshots are logged
 and show `--` across the table.
 
-Precipitation has a **History** button in navigation position 3. It opens
-**Precip - 30 Days**, a cyan daily bar chart of `pages.prcp-line` in inches.
-The feed contains `[{"ts":"20261104","prcp":0.12}, ...]`, with local calendar
-dates (`YYYYMMDD`) and one daily total per date. The window covers 30 calendar
-dates ending at the newest supplied date (normally yesterday), without converting
-date labels through the local timezone. Older entries are discarded.
-The supplied dates and totals are plotted directly. Dry dates
-have a yellow 3-pixel bar so all 30 days can be counted; precipitation
-bars remain cyan. Bars occupy 75% of each daily slot, leaving a small gap.
-These visual zero markers do not contribute to the total or peak.
-The Y axis starts at zero,
-uses an automatic fractional-inch scale, and keeps small positive amounts
-visible. The summary shows the sum of the 30 daily totals and the largest daily
-amount, to three decimal places. Bottom labels show the first and last recorded
-dates without local-time conversion.
-
-Retrieval uses only the latest combined snapshot, not raw-record pagination.
-The full snapshot is validated before displaying any result. A successfully empty
-array contains no plotted daily readings;
-loading and failed requests remain distinct. Refresh failures or WiFi loss mark
-retained data **Stale**; crossing local midnight also marks yesterday's window
-stale until the new window loads. Back returns to Precipitation; Daily opens
-Daily Precipitation; Home returns Home. Leaving deactivates snapshot polling
-when the next page selects its feeds.
+Precipitation has an **Hourly** button in navigation position 3. It opens
+**Hourly Precip**, showing the latest `pages.om-hrlyprec` snapshot as three
+dated rows, each spanning midnight to midnight in 24 hourly slots. Type 0
+is a yellow baseline, rain is gray, showers are magenta, and snow is white.
+Black vertical lines mark each hour, with time labels every three hours.
+For precipitation types, height represents probability from 0 to 100%, with a
+minimum visible height of 50% of the row; the yellow baseline is independent
+of probability. The date and hour are taken directly from the feed.
+The page fetches on entry and refreshes hourly. It validates all 72 entries
+before display; invalid updates retain the previous forecast marked **Stale**.
+WiFi loss or a receipt older than two hours also marks it stale. Back returns
+to Precipitation; Daily opens Daily Precipitation; Home returns Home.
 
 Precipitation also has a **Daily** button in navigation position 2. It opens
 **Daily Precip - 28 Days**, using only the latest `pages.om-precip` snapshot,
@@ -615,7 +603,7 @@ the date changes, even without a new feed value. With no local clock the bars
 remain cyan and the divider is omitted. Invalid dates, ordering, missing or
 non-numeric fields, negative amounts, and hours outside 0-24 are rejected
 atomically; the last valid data stays visible as stale. Back returns to
-Precipitation, History opens Precipitation History, and Home returns Home.
+Precipitation, Hourly opens Hourly Precip, and Home returns Home.
 
 Temperatures has a **Daily** button in navigation position 2, alongside the
 existing **History** button in position 3. Daily opens **Daily Temps - 28 Days**,

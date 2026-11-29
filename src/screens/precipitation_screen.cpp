@@ -129,7 +129,7 @@ static void updatePrecipitationTable(bool redrawPage)
         titleBar("Precipitation");
         drawNav1("Back");
         drawNav2("Daily");
-        drawNav3("History");
+        drawNav3("Hourly");
         drawNav4("Home");
     }
     drawPrecipitationTable();

@@ -29,7 +29,7 @@ void refreshPrecipitationDailyResults()
 void drawPrecipitationDailyScreen()
 {
     drawSnapshotHistoryPage(precipitationDailyPage(), "pages.om-precip", nullptr);
-    drawNav3("History");
+    drawNav3("Hourly");
 }
 
 void enterPrecipitationDailyScreen()

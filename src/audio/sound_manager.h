@@ -26,7 +26,7 @@ struct ToneStep
 };
 
 const uint8_t SOUND_MAX_STEPS = 16;
-const uint8_t SOUND_DEFAULT_VOLUME = 50;   // percent
+const uint8_t SOUND_DEFAULT_VOLUME = 10;   // percent
 
 // Call once from setup(); returns false if the PWM channel cannot start
 bool soundInit();
