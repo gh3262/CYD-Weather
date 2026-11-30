@@ -109,6 +109,7 @@ static NumericHistoryStatus displayedStatus;
 static bool displayedStale = false;
 static uint32_t displayedWindow = 0;
 static uint32_t displayedBucket = 0;
+static HistoryChartStyle displayedStyle = HistoryChartStyle::Line;
 static double displayedReferenceLineY = NAN;
 static std::vector<std::string> tableValues;
 static std::string navLabels[4];
@@ -162,6 +163,7 @@ void drawCurrentScreen()
     case SCREEN_BAROMETER: drawBarometerScreen(); break;
     case SCREEN_BAROMETER_HISTORY: drawBarometerHistoryScreen(); break;
     case SCREEN_BAROMETER_TREND: drawBarometerTrendScreen(); break;
+    case SCREEN_BAROMETER_FORECAST_TREND: drawBarometerForecastTrendScreen(); break;
     case SCREEN_CLOUDS: drawCloudsScreen(); break;
     case SCREEN_ASTRONOMICAL: drawAstronomicalScreen(); break;
     case SCREEN_AQI: drawAqiScreen(); break;
@@ -192,6 +194,7 @@ void drawHistoryChartFrame(const HistoryChartPage &page)
 {
     displayedWindow = page.windowSeconds;
     displayedBucket = page.bucketSeconds;
+    displayedStyle = page.style;
 }
 void refreshHistoryChartData(const HistoryChartPage &page,
                             const SnapshotHistoryResult histories[],
@@ -262,7 +265,7 @@ static const char *parsePayload(const std::string &key, const char *payload)
     if (key == "pages.p04-baro") return parseBarometerPageValues(payload, barometer);
     if (key == "pages.p05-astro") return parseAstronomicalPageValues(payload, astronomical, daylight);
     SnapshotHistoryResult histories[3];
-    if (key == "pages.baro-trend")
+    if (key == "pages.baro-trend" || key == "pages.baro-forecasttrend")
         return parseBarometerTrendHistory(payload, histories);
     if (key == "pages.om-temp")
         return parseDailyForecastHistory(payload, DAILY_TEMPERATURE_FIELDS, 2, histories);
@@ -1495,6 +1498,64 @@ int main(int argc, char **argv)
     handleBarometerHistoryTouch(3, 0);
     assertOnlyFeed("pages.baro-trend");
     check(state.currentScreen == SCREEN_BAROMETER_TREND, "History Trend link");
+    check(navLabels[1] == "Forecast", "Trend offers Forecast in position 2");
+    handleBarometerTrendTouch(2, 0);
+    check(state.currentScreen == SCREEN_BAROMETER_FORECAST_TREND &&
+          navLabels[1] == "Trend" && navLabels[2] == "History",
+          "Trend opens forecast with reciprocal chart links");
+    assertOnlyFeed("pages.baro-forecasttrend");
+    check(displayedWindow == 144 * 3600 && displayedBucket == 3 * 3600,
+          "forecast uses a six-day three-hour frame");
+    check(displayedStyle == HistoryChartStyle::PressureForecastTrendBars,
+          "forecast uses the current-bucket divider style");
+    std::string forecastTrend = "[";
+    for (size_t i = 0; i < 56; ++i)
+    {
+        char record[128];
+        const unsigned day = static_cast<unsigned>(26 + i / 8);
+        std::snprintf(record, sizeof(record),
+            "%s{\"bucket\":\"2026-%02u-%02u-%u\",\"min\":%u,\"max\":%u,\"average\":%u}",
+            i ? "," : "", day <= 30 ? 11U : 12U, day <= 30 ? day : day - 30,
+            static_cast<unsigned>(i % 8 + 1), static_cast<unsigned>(1000 + i),
+            static_cast<unsigned>(1002 + i), static_cast<unsigned>(1001 + i));
+        forecastTrend += record;
+    }
+    forecastTrend += "]";
+    cache("pages.baro-forecasttrend", forecastTrend.c_str());
+    refreshBarometerForecastTrendResults();
+    check(displayedStatus.state == NumericHistoryState::Ready &&
+          displayed[0].buckets.size() == 56 && displayed[2].sampleCount == 56,
+          "forecast retains all seven calendar days of supplied buckets");
+    for (size_t i = 0; i < 56; ++i)
+        for (size_t s = 0; s < 3; ++s)
+            checkNear(displayed[s].buckets[i].latest, 1000 + i + (s == 1 ? 2 : s == 2 ? 1 : 0),
+                      "forecast retains each supplied min, max and average");
+    cache("pages.baro-forecasttrend",
+          "[{\"bucket\":\"2026-11-26-1\",\"min\":2,\"max\":1,\"average\":1.5}]");
+    refreshBarometerForecastTrendResults();
+    check(displayedStatus.state == NumericHistoryState::Failed && displayedStale &&
+          displayed[0].buckets.size() == 56,
+          "invalid forecast retains the previous chart as stale");
+    cache("pages.baro-forecasttrend", "[]");
+    refreshBarometerForecastTrendResults();
+    check(displayedStatus.state == NumericHistoryState::Ready && displayed[0].buckets.empty(),
+          "empty forecast clears the chart");
+    handleBarometerForecastTrendTouch(1, 0);
+    check(state.currentScreen == SCREEN_BAROMETER_TREND, "forecast Back returns to Trend");
+    handleBarometerTrendTouch(3, 0);
+    check(navLabels[1] == "Forecast", "History offers Forecast in position 2");
+    handleBarometerHistoryTouch(2, 0);
+    assertOnlyFeed("pages.baro-forecasttrend");
+    check(state.currentScreen == SCREEN_BAROMETER_FORECAST_TREND, "History opens forecast");
+    handleBarometerForecastTrendTouch(1, 0);
+    check(state.currentScreen == SCREEN_BAROMETER_HISTORY, "forecast Back returns to History");
+    handleBarometerHistoryTouch(2, 0);
+    handleBarometerForecastTrendTouch(2, 0);
+    check(state.currentScreen == SCREEN_BAROMETER_TREND, "forecast Trend link");
+    handleBarometerTrendTouch(2, 0);
+    handleBarometerForecastTrendTouch(3, 0);
+    check(state.currentScreen == SCREEN_BAROMETER_HISTORY, "forecast History link");
+    handleBarometerHistoryTouch(3, 0);
     handleBarometerTrendTouch(1, 0);
     assertOnlyFeed("pages.p04-baro");
     check(state.currentScreen == SCREEN_BAROMETER, "Trend Back returns to Barometer");

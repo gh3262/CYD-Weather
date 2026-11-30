@@ -710,6 +710,17 @@ shared snapshot-history page; no raw numeric-history subscription is made.
 **History** in position 3 opens the 72-hour graph, which now has **Trend** in
 position 3 to switch back. Back returns to Barometer; Home returns Home.
 
+Both Trend and History also have **Forecast** in position 2. It opens
+**Barometer Forecast**, which uses the latest `pages.baro-forecasttrend`
+snapshot, refreshed once per minute while active. It has the same bucket format,
+validation, pressure bars, and stale behavior as Trend, and plots all supplied
+three-hour buckets across the past and forecast days without trimming or
+re-aggregating them. A dashed Past/Forecast divider marks the beginning of the
+current local three-hour bucket and moves as time advances. The 72-bucket limit
+also applies. Back returns to the
+chart from which Forecast was opened; Trend and History switch directly to
+those charts, and Home returns Home.
+
 Wind uses the same monospaced layout with cyan **Time**, **Dir**, **Speed**,
 and **Gust** headers. Rows show Current, 1 Hour, 2 Hours, 6 Hours, 12 Hours,
 and 24 Hours. `pages.p03-wind` supplies six direction/speed/gust triples in

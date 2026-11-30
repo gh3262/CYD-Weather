@@ -115,6 +115,7 @@ pages.om-wind,Daily Wind and Forecast,Wind,long_text,mph,TRUE,page_periodic,60,1
 pages.winddir-graphic,Wind Direction Graphic,Wind,long_text,,TRUE,page_periodic,1
 pages.baro-line,Hourly Barometer History,Barometer,long_text,hPa,TRUE,page_periodic,1
 pages.baro-trend,Barometer Trend,Barometer,long_text,hPa,TRUE,page_periodic,1
+pages.baro-forecasttrend,Barometer Forecast Trend,Barometer,long_text,hPa,TRUE,page_periodic,1
 pages.om-sun,Clouds and Sunshine,Clouds,long_text,%,TRUE,page_periodic,60
 pages.prcp-line,Daily Precipitation History,Precipitation,long_text,in,TRUE,page_periodic,1
 pages.p07-humid,Humidity Page Values,Humidity,long_text,%,TRUE,page_periodic,1

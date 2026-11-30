@@ -30,6 +30,7 @@ enum class HistoryChartStyle
     DailyForecastFloatingBars,
     DailyForecastLine,
     PressureTrendBars,
+    PressureForecastTrendBars,
     CloudBarsLine,
     DailyPrecipitationBars,
     HourlyTemperatureBand,

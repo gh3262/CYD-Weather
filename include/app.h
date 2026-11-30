@@ -24,6 +24,7 @@ enum Screen
     SCREEN_BAROMETER,
     SCREEN_BAROMETER_HISTORY,
     SCREEN_BAROMETER_TREND,
+    SCREEN_BAROMETER_FORECAST_TREND,
     SCREEN_WIND,
     SCREEN_WIND_HISTORY,
     SCREEN_WIND_DAILY,
@@ -171,6 +172,10 @@ void drawBarometerTrendScreen();
 void enterBarometerTrendScreen();
 void handleBarometerTrendTouch(int x, int y);
 void refreshBarometerTrendResults();
+void drawBarometerForecastTrendScreen();
+void enterBarometerForecastTrendScreen();
+void handleBarometerForecastTrendTouch(int x, int y);
+void refreshBarometerForecastTrendResults();
 
 // wind_screen.cpp
 void drawWindScreen();

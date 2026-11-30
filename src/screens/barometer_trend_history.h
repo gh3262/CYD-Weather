@@ -28,6 +28,23 @@ inline bool parsePressureTrendBucket(const char *text, int64_t &start, int64_t &
     return end > start;
 }
 
+inline bool currentPressureTrendBucket(int64_t now, int64_t &start)
+{
+    int64_t validDate;
+    if (!completedHistoryEndUtc(now, validDate))
+        return false;
+    const time_t timestamp = static_cast<time_t>(now);
+    struct tm local;
+    char date[11];
+    if (!localtime_r(&timestamp, &local) ||
+        !std::strftime(date, sizeof(date), "%Y-%m-%d", &local))
+        return false;
+    char bucket[16];
+    std::snprintf(bucket, sizeof(bucket), "%s-%d", date, local.tm_hour / 3 + 1);
+    int64_t end;
+    return parsePressureTrendBucket(bucket, start, end);
+}
+
 // Validate the whole snapshot before replacing any previously rendered data.
 inline const char *parseBarometerTrendHistory(
     const char *json, SnapshotHistoryResult results[],

@@ -212,6 +212,10 @@ retention, allocation failure/recovery, exclusive feed activation, and reciproca
 History/Trend navigation. Widget tests verify strict 0.8/1.5 hPa color boundaries
 and exact average tick placement. Renderer tests cover all three series, bucket
 centers, the 25-bar footer, allocation retry, and stale/revision redraw behavior.
+Barometer Forecast checks cover 56 supplied three-hour buckets across a month
+boundary, feed activation, invalid/empty snapshots, and navigation from both
+Trend and History. Renderer checks cover the current-bucket divider, time
+boundaries, and redraws without a new feed revision.
 
 Clouds checks preserve all 28 sunshine percentages and fixture mean cloud values,
 including forecast dates. They cover nulls/zeros, empty snapshots, invalid

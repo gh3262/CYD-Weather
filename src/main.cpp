@@ -258,6 +258,7 @@ static const ScreenDef screens[] = {
     /* SCREEN_BAROMETER    */ { drawBarometerScreen, handleBarometerTouch, nullptr,                   refreshBarometerResults, true },
     /* SCREEN_BAROMETER_HISTORY */ { drawBarometerHistoryScreen, handleBarometerHistoryTouch, nullptr, refreshBarometerHistoryResults, true },
     /* SCREEN_BAROMETER_TREND */ { drawBarometerTrendScreen, handleBarometerTrendTouch, nullptr, refreshBarometerTrendResults, true },
+    /* SCREEN_BAROMETER_FORECAST_TREND */ { drawBarometerForecastTrendScreen, handleBarometerForecastTrendTouch, nullptr, refreshBarometerForecastTrendResults, true },
     /* SCREEN_WIND         */ { drawWindScreen, handleWindTouch, nullptr,                             refreshWindResults, true },
     /* SCREEN_WIND_HISTORY */ { drawWindHistoryScreen, handleWindHistoryTouch, nullptr, refreshWindHistoryResults, true },
     /* SCREEN_WIND_DAILY */ { drawWindDailyScreen, handleWindDailyTouch, nullptr, refreshWindDailyResults, true },
@@ -294,6 +295,7 @@ static bool isHistoryChartScreen(Screen screen)
         screen == SCREEN_HUMIDITY_HOURLY ||
         screen == SCREEN_BAROMETER_HISTORY ||
         screen == SCREEN_BAROMETER_TREND ||
+        screen == SCREEN_BAROMETER_FORECAST_TREND ||
         screen == SCREEN_CLOUDS ||
         screen == SCREEN_PRECIPITATION_DAILY ||
         screen == SCREEN_WIND_HISTORY ||

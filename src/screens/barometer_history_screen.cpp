@@ -35,6 +35,7 @@ void refreshBarometerHistoryResults()
 void drawBarometerHistoryScreen()
 {
     drawSnapshotHistoryPage(pressureHistoryPage(), "pages.baro-line", PRESSURE_HISTORY_FIELDS);
+    drawNav2("Forecast");
     drawNav3("Trend");
 }
 
@@ -48,6 +49,8 @@ void handleBarometerHistoryTouch(int x, int y)
 {
     if (navPressed1(x, y))
         enterBarometerScreen();
+    else if (navPressed2(x, y))
+        enterBarometerForecastTrendScreen();
     else if (navPressed3(x, y))
         enterBarometerTrendScreen();
 }

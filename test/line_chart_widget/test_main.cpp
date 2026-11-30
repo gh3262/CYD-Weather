@@ -545,6 +545,21 @@ int main()
               "contrasting average tick uses the supplied average, not range midpoint");
     }
     check(graphics.rectangles[1].height == 1, "equal pressure min/max stays visible");
+    options.pastForecastX = 4;
+    graphics.reset();
+    check(drawPressureTrendChartWidget(options, trendLows, trendHighs, trendAverages, 5, 0.75) &&
+          graphics.lines.size() > 6 && graphics.texts.size() == 2 &&
+          graphics.texts[0].value == "Past" && graphics.texts[1].value == "Forecast",
+          "pressure forecast draws a labeled dashed divider");
+    for (size_t i = 5; i < graphics.lines.size(); ++i)
+    {
+        const auto &dash = graphics.lines[i];
+        check(dash.x0 == dash.x1 && dash.x0 == graphics.lines[5].x0 &&
+              dash.color == options.labelColor &&
+              (i == 5 || dash.y0 == graphics.lines[i - 1].y0 + 7),
+              "pressure divider has vertically aligned, spaced dashes");
+    }
+    options.pastForecastX = NAN;
     const LineChartPoint invalidAverages[] = {{1, 1021}};
     graphics.reset();
     previousErrors = Serial.errors;

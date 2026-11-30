@@ -5,6 +5,7 @@
 #include "screens/clouds_history.h"
 #include "screens/precipitation_daily_history.h"
 #include "screens/hourly_forecast.h"
+#include "screens/barometer_trend_history.h"
 #include "clouds_fixture.h"
 #include "temperature_daily_fixture.h"
 #include "temperature_hourly_fixture.h"
@@ -27,6 +28,8 @@ static bool failAllocation = false;
 static size_t draws = 0;
 static size_t checks = 0;
 static size_t trendDraws = 0;
+static bool pressureForecastTest = false;
+static double pressureForecastDivider = NAN;
 static size_t cloudDraws = 0;
 static double cloudDivider = NAN;
 static size_t dailyForecastDraws = 0;
@@ -216,6 +219,20 @@ bool drawPressureTrendChartWidget(const LineChartWidgetOptions &chart,
                                   const LineChartPoint *averages, size_t count, double width)
 {
     ++trendDraws;
+    if (pressureForecastTest)
+    {
+        const time_t now = time(nullptr);
+        struct tm local;
+        check(localtime_r(&now, &local) != nullptr, "local forecast time available");
+        local.tm_hour -= local.tm_hour % 3;
+        local.tm_min = local.tm_sec = 0;
+        local.tm_isdst = -1;
+        check(chart.pastForecastX == static_cast<double>(std::mktime(&local)),
+              "pressure forecast divider marks the current local bucket start");
+        pressureForecastDivider = chart.pastForecastX;
+    }
+    else
+        check(std::isnan(chart.pastForecastX), "historical trend has no forecast divider");
     check(count == 25 && width == 10800 * 0.75 &&
           chart.maximumX - chart.minimumX == 25 * 10800,
           "trend renders all 25 supplied three-hour slots");
@@ -507,6 +524,38 @@ int main()
     check(trendDraws == 1, "unchanged trend revision does not redraw");
     refreshHistoryChartData(trendPage, trends, status, true);
     check(trendDraws == 2, "stale trend redraws all three series");
+    setTestTimezone("UTC0");
+    int64_t bucketStart = 0;
+    check(!currentPressureTrendBucket(0, bucketStart), "unset clock has no pressure divider");
+    int64_t instant = 0;
+    int64_t expected = 0;
+    check(parseHistoryTimestamp("2026-11-29T02:59:59Z", instant) &&
+          parseHistoryTimestamp("2026-11-29T00:00:00Z", expected) &&
+          currentPressureTrendBucket(instant / 1000, bucketStart) && bucketStart == expected / 1000,
+          "pressure divider stays at the beginning of the current bucket");
+    check(parseHistoryTimestamp("2026-11-29T03:00:00Z", instant) &&
+          currentPressureTrendBucket(instant / 1000, bucketStart) && bucketStart == instant / 1000,
+          "pressure divider advances exactly at the three-hour boundary");
+    check(parseHistoryTimestamp("2026-12-01T00:00:00Z", instant) &&
+          currentPressureTrendBucket(instant / 1000, bucketStart) && bucketStart == instant / 1000,
+          "pressure divider handles midnight and month rollover");
+    const HistoryChartPage pressureForecastPage = {
+        "Barometer Forecast", trendSeries, 3, 144 * 3600, 10800, "6 days", " hPa",
+        1, 1, false, scale, HistoryChartStyle::PressureForecastTrendBars,
+    };
+    pressureForecastTest = true;
+    drawHistoryChartFrame(pressureForecastPage);
+    ++status.revision;
+    refreshHistoryChartData(pressureForecastPage, trends, status, false);
+    check(trendDraws == 3, "pressure forecast renders its current bucket divider");
+    refreshHistoryChartData(pressureForecastPage, trends, status, false);
+    check(trendDraws == 3, "unchanged pressure bucket does not redraw");
+    const double previousPressureDivider = pressureForecastDivider;
+    setTestTimezone("UTC-1");
+    refreshHistoryChartData(pressureForecastPage, trends, status, false);
+    check(trendDraws == 4 && pressureForecastDivider != previousPressureDivider,
+          "pressure divider moves without a new feed revision");
+    pressureForecastTest = false;
     static const HistoryChartSeries cloudSeries[] = {
         {"pages.om-sun", HistoryAggregation::Average, CYD_YELLOW, "Sunshine"},
         {"pages.om-sun", HistoryAggregation::Average, CYD_CYAN, "Cloud cover"},

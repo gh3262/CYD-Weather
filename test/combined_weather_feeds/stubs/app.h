@@ -26,6 +26,7 @@ enum Screen
     SCREEN_BAROMETER,
     SCREEN_BAROMETER_HISTORY,
     SCREEN_BAROMETER_TREND,
+    SCREEN_BAROMETER_FORECAST_TREND,
     SCREEN_ASTRONOMICAL,
     SCREEN_AQI,
     SCREEN_HUMIDITY,
@@ -180,6 +181,10 @@ void enterBarometerTrendScreen();
 void drawBarometerTrendScreen();
 void refreshBarometerTrendResults();
 void handleBarometerTrendTouch(int, int);
+void enterBarometerForecastTrendScreen();
+void drawBarometerForecastTrendScreen();
+void refreshBarometerForecastTrendResults();
+void handleBarometerForecastTrendTouch(int, int);
 void enterAstronomicalScreen();
 void drawAstronomicalScreen();
 void refreshAstronomicalResults();

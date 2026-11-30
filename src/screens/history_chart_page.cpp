@@ -9,6 +9,7 @@
 
 #include "widgets/line_chart_widget.h"
 #include "screens/weather_snapshot_history.h"
+#include "screens/barometer_trend_history.h"
 #include "screens/hourly_forecast.h"
 #include "memory_diagnostics.h"
 
@@ -18,6 +19,7 @@ static bool renderedStale = false;
 static bool renderedHasData = false;
 static int64_t renderedForecastDay = 0;
 static int64_t renderedForecastHour = 0;
+static int64_t renderedPressureForecastBucket = 0;
 
 static void drawHistoryMessage(const char *message)
 {
@@ -100,7 +102,8 @@ static void drawHistorySummary(const HistoryChartPage &page,
     }
     if (page.style == HistoryChartStyle::DailyFloatingBars ||
         page.style == HistoryChartStyle::DailyForecastFloatingBars ||
-        page.style == HistoryChartStyle::PressureTrendBars)
+        page.style == HistoryChartStyle::PressureTrendBars ||
+        page.style == HistoryChartStyle::PressureForecastTrendBars)
     {
         gfx->setTextColor(COLOR_TEXT);
         gfx->print("Low " + String(minimum, page.valueDecimals) +
@@ -185,7 +188,8 @@ static void refreshHistoryChartResults(const HistoryChartPage &page,
     const bool dailyBars = page.style == HistoryChartStyle::DailyBars;
     const bool floatingBars = page.style == HistoryChartStyle::DailyFloatingBars ||
         page.style == HistoryChartStyle::DailyForecastFloatingBars;
-    const bool trendBars = page.style == HistoryChartStyle::PressureTrendBars;
+    const bool pressureForecast = page.style == HistoryChartStyle::PressureForecastTrendBars;
+    const bool trendBars = page.style == HistoryChartStyle::PressureTrendBars || pressureForecast;
     const bool clouds = page.style == HistoryChartStyle::CloudBarsLine;
     const bool precipitation = page.style == HistoryChartStyle::DailyPrecipitationBars;
     const bool forecastLine = page.style == HistoryChartStyle::DailyForecastLine;
@@ -202,9 +206,14 @@ static void refreshHistoryChartResults(const HistoryChartPage &page,
     if (hourlyForecast &&
         !currentLocalForecastHour(static_cast<int64_t>(time(nullptr)), forecastHour))
         forecastHour = 0;
+    int64_t pressureForecastBucket = 0;
+    if (pressureForecast &&
+        !currentPressureTrendBucket(static_cast<int64_t>(time(nullptr)), pressureForecastBucket))
+        pressureForecastBucket = 0;
     if (status.revision == renderedRevision && stale == renderedStale &&
         hasData == renderedHasData && (!forecast || forecastDay == renderedForecastDay) &&
-        (!hourlyForecast || forecastHour == renderedForecastHour))
+        (!hourlyForecast || forecastHour == renderedForecastHour) &&
+        (!pressureForecast || pressureForecastBucket == renderedPressureForecastBucket))
         return;
 
     const uint32_t startedAt = millis();
@@ -382,6 +391,13 @@ static void refreshHistoryChartResults(const HistoryChartPage &page,
             else
                 Serial.printf("%s: local date unavailable for Past/Forecast divider.\n", page.title);
         }
+        if (pressureForecast)
+        {
+            if (pressureForecastBucket)
+                chart.pastForecastX = static_cast<double>(pressureForecastBucket);
+            else
+                Serial.printf("%s: local bucket unavailable for Past/Forecast divider.\n", page.title);
+        }
         const bool drawn = hourlyForecast
             ? drawFloatingBarLineChartWidget(chart, points[0].get(), points[1].get(),
                                              points[2].get(), window.buckets.size(),
@@ -453,6 +469,7 @@ static void refreshHistoryChartResults(const HistoryChartPage &page,
     renderedHasData = hasData;
     renderedForecastDay = forecastDay;
     renderedForecastHour = forecastHour;
+    renderedPressureForecastBucket = pressureForecastBucket;
 }
 
 void refreshHistoryChartData(const HistoryChartPage &page,

@@ -26,7 +26,8 @@ void refreshSnapshotHistoryPage(const HistoryChartPage &page)
         adafruitIOManager.getFeedUpdatedAt(snapshotFeed, updatedAt);
     const bool daily = page.style == HistoryChartStyle::DailyBars ||
         page.style == HistoryChartStyle::DailyFloatingBars;
-    const bool trend = page.style == HistoryChartStyle::PressureTrendBars;
+    const bool trend = page.style == HistoryChartStyle::PressureTrendBars ||
+        page.style == HistoryChartStyle::PressureForecastTrendBars;
     const bool clouds = page.style == HistoryChartStyle::CloudBarsLine;
     const bool precipitation = page.style == HistoryChartStyle::DailyPrecipitationBars;
     const bool hourlyTemperature = page.style == HistoryChartStyle::HourlyTemperatureBand;
