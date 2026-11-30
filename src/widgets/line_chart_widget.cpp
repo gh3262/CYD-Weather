@@ -306,7 +306,8 @@ static bool drawChartWidget(const LineChartWidgetOptions &options,
                              const LineChartSeries *series, size_t seriesCount,
                              double barWidth, int zeroBarHeight,
                              bool floatingBars = false, bool rangeLine = false,
-                             bool barLine = false, bool precipitationBars = false)
+                             bool barLine = false, bool precipitationBars = false,
+                             bool twoBarLine = false)
 {
     const double rangeX = options.maximumX - options.minimumX;
     const double rangeY = options.maximumY - options.minimumY;
@@ -342,7 +343,8 @@ static bool drawChartWidget(const LineChartWidgetOptions &options,
             Serial.println("Line chart widget: invalid or unordered data point.");
             return false;
         }
-        for (size_t i = 0; barWidth > 0.0 && !floatingBars && (!barLine || s == 0) &&
+        for (size_t i = 0; barWidth > 0.0 && !floatingBars &&
+             (!barLine || s == 0) && (!twoBarLine || s < 2) &&
              i < series[s].pointCount; ++i)
         {
             if (series[s].points[i].y < 0.0)
@@ -358,6 +360,15 @@ static bool drawChartWidget(const LineChartWidgetOptions &options,
             if (series[0].points[i].x != series[1].points[i].x)
             {
                 Serial.println("Bar line chart widget: mismatched X.");
+                return false;
+            }
+
+    if (twoBarLine)
+        for (size_t i = 0; i < series[0].pointCount; ++i)
+            if (series[0].points[i].x != series[1].points[i].x ||
+                series[0].points[i].x != series[2].points[i].x)
+            {
+                Serial.println("Two bar line chart widget: mismatched X.");
                 return false;
             }
 
@@ -591,7 +602,7 @@ static bool drawChartWidget(const LineChartWidgetOptions &options,
     }
     for (size_t s = 0; s < seriesCount; ++s)
     {
-        if (barWidth > 0.0 && (!barLine || s == 0))
+        if (barWidth > 0.0 && (!barLine || s == 0) && (!twoBarLine || s < 2))
             drawBars(options, series[s], barWidth, zeroBarHeight, rangeX, rangeY,
                      left, top, right, bottom);
         else
@@ -656,6 +667,25 @@ bool drawBarLineChartWidget(const LineChartWidgetOptions &options,
         {line, pointCount, lineColor},
     };
     return drawChartWidget(options, series, 2, barWidth, 0, false, false, true);
+}
+
+bool drawTwoBarLineChartWidget(const LineChartWidgetOptions &options,
+                               const LineChartPoint *first, const LineChartPoint *second,
+                               const LineChartPoint *line, size_t pointCount,
+                               double barWidth, uint16_t secondColor, uint16_t lineColor)
+{
+    if (!isfinite(barWidth) || barWidth <= 0.0 || options.minimumY != 0.0 ||
+        !isfinite(barWidth / (options.maximumX - options.minimumX)))
+    {
+        Serial.println("Two bar line chart widget: invalid bar width or baseline.");
+        return false;
+    }
+    const LineChartSeries series[] = {
+        {first, pointCount, options.lineColor},
+        {second, pointCount, secondColor},
+        {line, pointCount, lineColor},
+    };
+    return drawChartWidget(options, series, 3, barWidth, 0, false, false, false, false, true);
 }
 
 bool drawPrecipitationChartWidget(const LineChartWidgetOptions &options,

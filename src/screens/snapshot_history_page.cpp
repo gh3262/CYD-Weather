@@ -3,6 +3,7 @@
 #include "screens/barometer_trend_history.h"
 #include "screens/clouds_history.h"
 #include "screens/precipitation_daily_history.h"
+#include "screens/degree_days_history.h"
 #include "screens/hourly_forecast.h"
 #include "memory_diagnostics.h"
 
@@ -30,6 +31,7 @@ void refreshSnapshotHistoryPage(const HistoryChartPage &page)
         page.style == HistoryChartStyle::PressureForecastTrendBars;
     const bool clouds = page.style == HistoryChartStyle::CloudBarsLine;
     const bool precipitation = page.style == HistoryChartStyle::DailyPrecipitationBars;
+    const bool degreeDays = page.style == HistoryChartStyle::DegreeDays;
     const bool hourlyTemperature = page.style == HistoryChartStyle::HourlyTemperatureBand;
     const bool hourlyHumidity = page.style == HistoryChartStyle::HourlyHumidityBand;
     const bool dailyForecast = page.style == HistoryChartStyle::DailyForecastFloatingBars ||
@@ -54,6 +56,8 @@ void refreshSnapshotHistoryPage(const HistoryChartPage &page)
                 error = parseCloudsHistory(payload.c_str(), snapshotHistories);
             else if (precipitation)
                 error = parsePrecipitationDailyHistory(payload.c_str(), snapshotHistories);
+            else if (degreeDays)
+                error = parseDegreeDaysHistory(payload.c_str(), snapshotHistories);
             else if (hourlyTemperature)
                 error = parseTemperatureHourlyForecast(payload.c_str(), snapshotHistories);
             else if (hourlyHumidity)
@@ -91,7 +95,7 @@ void refreshSnapshotHistoryPage(const HistoryChartPage &page)
             dailyEnd < snapshotHistories[0].startUtc || dailyEnd >= snapshotHistories[0].endUtc
         : daily
         ? !completedHistoryEndUtc(now, dailyEnd) || dailyEnd > snapshotHistories[0].endUtc
-        : !clouds && !dailyForecast && !precipitation && snapshotHistories[0].endUtc &&
+        : !clouds && !dailyForecast && !precipitation && !degreeDays && snapshotHistories[0].endUtc &&
             now > snapshotHistories[0].endUtc + page.bucketSeconds;
     const bool stale = snapshotStatus.state == NumericHistoryState::Failed ||
         WiFi.status() != WL_CONNECTED ||

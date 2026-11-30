@@ -575,6 +575,26 @@ int main()
 
     options = testOptions();
     options.maximumX = 3;
+    options.lineColor = CYD_RED;
+    const LineChartPoint heating[] = {{0.5, 6}, {1.5, 0}, {2.5, 0}};
+    const LineChartPoint cooling[] = {{0.5, 0}, {1.5, 4}, {2.5, 0}};
+    LineChartPoint historic[] = {{0.5, 2}, {1.5, 3}, {2.5, 1}};
+    graphics.reset();
+    check(drawTwoBarLineChartWidget(options, heating, cooling, historic, 3, 0.75,
+                                    CYD_CYAN, CYD_WHITE) &&
+          graphics.rectangles.size() == 3 && graphics.lines.size() == 2 &&
+          graphics.rectangles[1].color == CYD_RED &&
+          graphics.rectangles[2].color == CYD_CYAN &&
+          graphics.lines[0].color == CYD_WHITE,
+          "two colored bars and historic line share a zero baseline");
+    historic[1].x = 1.6;
+    graphics.reset();
+    check(!drawTwoBarLineChartWidget(options, heating, cooling, historic, 3, 0.75,
+                                     CYD_CYAN, CYD_WHITE) &&
+          graphics.rectangles.empty(), "mismatched degree day dates reject before drawing");
+
+    options = testOptions();
+    options.maximumX = 3;
     options.maximumY = 100;
     options.lineColor = CYD_YELLOW;
     LineChartPoint sunshineBars[] = {{0.5, 0}, {1.5, 50}, {2.5, 100}};

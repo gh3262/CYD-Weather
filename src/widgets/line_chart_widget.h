@@ -82,6 +82,12 @@ bool drawBarLineChartWidget(const LineChartWidgetOptions &options,
                             const LineChartPoint *bars, const LineChartPoint *line,
                             size_t pointCount, double barWidth, uint16_t lineColor);
 
+// Two zero-based bar series with an independent line drawn on top.
+bool drawTwoBarLineChartWidget(const LineChartWidgetOptions &options,
+                               const LineChartPoint *first, const LineChartPoint *second,
+                               const LineChartPoint *line, size_t pointCount,
+                               double barWidth, uint16_t secondColor, uint16_t lineColor);
+
 // Cumulative rain, rain+showers, and total wet hours on a 0-24 hour scale.
 // Missing composition is shown in dark gray; missing hours omit the day.
 bool drawPrecipitationChartWidget(const LineChartWidgetOptions &options,

@@ -86,6 +86,17 @@ static void drawHistorySummary(const HistoryChartPage &page,
         gfx->setTextColor(COLOR_TEXT);
         return;
     }
+    if (page.style == HistoryChartStyle::DegreeDays)
+    {
+        for (size_t i = 0; i < page.seriesCount; ++i)
+        {
+            gfx->setTextColor(page.series[i].color);
+            gfx->print(page.series[i].label);
+            gfx->print("  ");
+        }
+        gfx->setTextColor(COLOR_TEXT);
+        return;
+    }
     if (page.style == HistoryChartStyle::DailyPrecipitationBars)
     {
         for (size_t i = 0; i < page.seriesCount; ++i)
@@ -192,13 +203,14 @@ static void refreshHistoryChartResults(const HistoryChartPage &page,
     const bool trendBars = page.style == HistoryChartStyle::PressureTrendBars || pressureForecast;
     const bool clouds = page.style == HistoryChartStyle::CloudBarsLine;
     const bool precipitation = page.style == HistoryChartStyle::DailyPrecipitationBars;
+    const bool degreeDays = page.style == HistoryChartStyle::DegreeDays;
     const bool forecastLine = page.style == HistoryChartStyle::DailyForecastLine;
     const bool hourlyTemperature = page.style == HistoryChartStyle::HourlyTemperatureBand;
     const bool hourlyHumidity = page.style == HistoryChartStyle::HourlyHumidityBand;
     const bool hourlyForecast = hourlyTemperature || hourlyHumidity;
-    const bool forecast = clouds || precipitation || forecastLine ||
+    const bool forecast = clouds || precipitation || degreeDays || forecastLine ||
         page.style == HistoryChartStyle::DailyForecastFloatingBars;
-    const bool daily = dailyBars || floatingBars || clouds || precipitation || forecastLine;
+    const bool daily = dailyBars || floatingBars || clouds || precipitation || degreeDays || forecastLine;
     int64_t forecastDay = 0;
     if (forecast && !completedHistoryEndUtc(static_cast<int64_t>(time(nullptr)), forecastDay))
         forecastDay = 0;
@@ -406,6 +418,11 @@ static void refreshHistoryChartResults(const HistoryChartPage &page,
             ? drawPrecipitationChartWidget(chart, points[0].get(), points[1].get(),
                                            points[2].get(), window.buckets.size(),
                                            window.bucketSeconds * 0.75)
+            : degreeDays
+            ? drawTwoBarLineChartWidget(chart, points[0].get(), points[1].get(),
+                                        points[2].get(), window.buckets.size(),
+                                        window.bucketSeconds * 0.75,
+                                        page.series[1].color, page.series[2].color)
             : clouds
             ? drawBarLineChartWidget(chart, points[0].get(), points[1].get(),
                                      window.buckets.size(), window.bucketSeconds * 0.75,
@@ -458,7 +475,7 @@ static void refreshHistoryChartResults(const HistoryChartPage &page,
             trendBars ? String(window.buckets.size()) + " bars" :
             floatingBars ? String(pairedDays) + "/" +
                 String(window.buckets.size()) + " days" :
-            dailyBars || clouds || precipitation || forecastLine ? String(window.buckets.size()) + " days" :
+            dailyBars || clouds || precipitation || degreeDays || forecastLine ? String(window.buckets.size()) + " days" :
                         String(sampleCount) + " pts";
         centerText(count.c_str(), NAV_Y - 11, COLOR_TEXT, 1);
         gfx->setTextSize(2);

@@ -76,6 +76,7 @@ src/
     snapshot_screen.cpp, summary_screen.cpp, forecast_screen.cpp
     historic_temps_screen.cpp  Historic vs. today temperature text page
     details_screen.cpp  Hub for the detail pages below
+    degree_days_screen.cpp, degree_days_history.h  HDD/CDD/historic degree-day chart
     humidity_screen.cpp Humidity, dewpoint, and temperature table
     humidity_hourly_screen.cpp  One-day humidity forecast band and line
     hourly_forecast.h  Shared single-day hourly temperature/humidity parser
@@ -93,7 +94,7 @@ src/
     touch_calibration_screen.cpp
   widgets/
     thermometer_widget.* Resizable thermometer graphic
-    line_chart_widget.*  Line, multi-series, and bar charts with Y scale
+    line_chart_widget.*  Line, bar, range, precipitation, and overlay charts with Y scale
 test/
   README                Native test build/run commands
   line_chart_widget/    Chart drawing against recording graphics stubs
@@ -157,6 +158,8 @@ column between the standard header and navigation bar.
 nondecreasing X (duplicate X values are allowed). Use `NAN` for a missing Y
 reading to leave a gap rather than draw a zero. Empty data draws just the
 chart background/grid/axes; a single in-range point is visible as a pixel.
+It also provides bar, floating-range, precipitation, and multi-series line
+combinations used by the daily history screens.
 
 The widget clips line segments at all four plot edges, preserves their slopes,
 and never draws outside its rectangle. Axes, quarter-interval grid lines, point
@@ -391,7 +394,8 @@ produces a logged error and an explanatory Details message, not a truncated list
 | Screen | Button 1 | Button 2 | Button 3 | Button 4 |
 |---|---|---|---|---|
 | Home | Now | Forecast | Details | System |
-| Details | Back | — | — | Home |
+| Details | Back | Deg Days | — | Home |
+| Degree Days | Back | — | — | Home |
 | Precipitation | Back | Daily | Hourly | Home |
 | Hourly Precipitation | Back | Daily | — | Home |
 | Daily Precipitation | Back | — | Hourly | Home |
@@ -493,6 +497,11 @@ on a 10 to 100 F scale. The tube is centered in its panel, with Fahrenheit
 ticks on the left and Celsius ticks on the right (enabled by
 `ThermometerWidgetOptions::showCelsiusScale`). Until a temperature is available it shows `-- F`
 instead of a default reading.
+
+**Deg Days** opens Degree Days, a 28-day chart from `pages.om-hdd` (refreshed
+hourly while open). Red bars show heating degree days (HDD), blue bars cooling
+degree days (CDD), and the white line shows the sum of `Historic_HDD` and
+`Historic_CDD`. The divider marks the current local date; Back returns to Details.
 
 **Humidity** reads `pages.p07-humid`, a six-row array of three-value groups in
 Humidity, dewpoint, and temperature order, for Current and 1, 2, 6, 12, and

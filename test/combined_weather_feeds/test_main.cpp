@@ -11,6 +11,7 @@
 #include "screens/temperature_page_values.h"
 #include "screens/precipitation_page_values.h"
 #include "screens/precipitation_daily_history.h"
+#include "screens/degree_days_history.h"
 #include "screens/precipitation_hourly_forecast.h"
 #include "screens/hourly_forecast.h"
 #include "screens/barometer_trend_history.h"
@@ -275,6 +276,8 @@ static const char *parsePayload(const std::string &key, const char *payload)
         return parseCloudsHistory(payload, histories);
     if (key == "pages.om-precip")
         return parsePrecipitationDailyHistory(payload, histories);
+    if (key == "pages.om-hdd")
+        return parseDegreeDaysHistory(payload, histories);
     if (key == "pages.om-wind")
         return parseDailyForecastHistory(payload, DAILY_WIND_FIELDS, 2, histories);
     const SnapshotHistoryField fields[] = {
@@ -570,6 +573,54 @@ int main(int argc, char **argv)
         return 0;
     }
 
+    {
+        SnapshotHistoryResult days[3];
+        const char *sample =
+            "[{\"date\":\"2026-11-30\",\"HDD\":19.8,\"CDD\":0,"
+            "\"Historic_HDD\":17.1,\"Historic_CDD\":0.2},"
+            "{\"date\":\"2026-12-01\",\"HDD\":0,\"CDD\":0.9,"
+            "\"Historic_HDD\":1.5,\"Historic_CDD\":0.1}]";
+        check(!parseDegreeDaysHistory(sample, days) &&
+              days[0].buckets.size() == 2 &&
+              std::fabs(days[0].buckets[0].latest - 19.8) < 0.00001 &&
+              std::fabs(days[1].buckets[1].latest - 0.9) < 0.00001 &&
+              std::fabs(days[2].buckets[0].latest - 17.3) < 0.00001 &&
+              std::fabs(days[2].buckets[1].latest - 1.6) < 0.00001 &&
+              days[0].buckets[1].startUtc - days[0].buckets[0].startUtc == 86400,
+              "degree days preserve heating, cooling, historic sums and dates");
+        for (const char *invalid : {
+                 "[{\"date\":\"2026-02-30\",\"HDD\":1,\"CDD\":0,\"Historic_HDD\":1,\"Historic_CDD\":0}]",
+                 "[{\"date\":\"2026-11-30\",\"HDD\":1,\"CDD\":1,\"Historic_HDD\":1,\"Historic_CDD\":0}]",
+                 "[{\"date\":\"2026-11-30\",\"HDD\":1,\"CDD\":0,\"Historic_HDD\":-1,\"Historic_CDD\":0}]",
+                 "[{\"date\":\"2026-11-30\",\"HDD\":1,\"CDD\":0,\"Historic_HDD\":1}]",
+                 "[{\"date\":\"2026-11-30\",\"HDD\":1,\"CDD\":0,\"Historic_HDD\":1,\"Historic_CDD\":0},"
+                 "{\"date\":\"2026-11-30\",\"HDD\":0,\"CDD\":1,\"Historic_HDD\":1,\"Historic_CDD\":0}]"})
+            check(parseDegreeDaysHistory(invalid, days) != nullptr &&
+                  days[0].buckets.size() == 2 &&
+                  std::fabs(days[0].buckets[0].latest - 19.8) < 0.00001,
+                  "invalid degree days leave previous data intact");
+        std::string month = "[";
+        for (int day = 1; day <= 28; ++day)
+        {
+            char record[160];
+            std::snprintf(record, sizeof(record),
+                "%s{\"date\":\"2026-11-%02d\",\"HDD\":%d,\"CDD\":0,"
+                "\"Historic_HDD\":%d,\"Historic_CDD\":1}", day > 1 ? "," : "",
+                day, day, day);
+            month += record;
+        }
+        month += "]";
+        check(!parseDegreeDaysHistory(month.c_str(), days) &&
+              days[0].buckets.size() == 28 && days[1].buckets.size() == 28 &&
+              days[2].buckets.size() == 28,
+              "all 28 degree day records are retained");
+        for (size_t i = 0; i < 28; ++i)
+            check(days[0].buckets[i].latest == static_cast<double>(i + 1) &&
+                  days[2].buckets[i].latest == static_cast<double>(i + 2) &&
+                  days[0].buckets[i].startUtc ==
+                      days[0].startUtc + static_cast<int64_t>(i) * 86400,
+                  "each degree day and historic average retains its date");
+    }
     testHourlyTemperatureParser();
     WindPageValues wind;
     BarometerPageValues barometer;

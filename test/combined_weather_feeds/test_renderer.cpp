@@ -4,6 +4,7 @@
 #include "widgets/line_chart_widget.h"
 #include "screens/clouds_history.h"
 #include "screens/precipitation_daily_history.h"
+#include "screens/degree_days_history.h"
 #include "screens/hourly_forecast.h"
 #include "screens/barometer_trend_history.h"
 #include "clouds_fixture.h"
@@ -41,6 +42,7 @@ static double precipitationDivider = NAN;
 static size_t hourlyTemperatureDraws = 0;
 static double hourlyTemperatureCutoff = NAN;
 static size_t hourlyHumidityDraws = 0;
+static size_t degreeDaysDraws = 0;
 static double hourlyHumidityCutoff = NAN;
 
 static void setTestTimezone(const char *zone)
@@ -187,6 +189,24 @@ bool drawFloatingBarChartWidget(const LineChartWidgetOptions &chart, const LineC
 static HistoryChartScale scale(double, double) { return {1, 5}; }
 static HistoryChartScale humidityScale(double, double) { return {10, 20}; }
 
+bool drawTwoBarLineChartWidget(const LineChartWidgetOptions &chart,
+                               const LineChartPoint *heating, const LineChartPoint *cooling,
+                               const LineChartPoint *historic, size_t count,
+                               double width, uint16_t coolingColor, uint16_t lineColor)
+{
+    ++degreeDaysDraws;
+    int64_t today = 0;
+    check(completedHistoryEndUtc(static_cast<int64_t>(time(nullptr)), today) &&
+          chart.pastForecastX == static_cast<double>(today) &&
+          count == 2 && chart.minimumY == 0 && chart.maximumY == 21 &&
+          chart.lineColor == CYD_RED && coolingColor == 0x001f && lineColor == CYD_WHITE &&
+          width == 86400 * 0.75 && heating[0].y == 20 && cooling[1].y == 2 &&
+          historic[0].y == 11 && historic[1].y == 7 &&
+          heating[0].x == historic[0].x && cooling[1].x == historic[1].x,
+          "degree days renderer supplies red and blue bars and historic line with dates");
+    return true;
+}
+
 bool drawBarLineChartWidget(const LineChartWidgetOptions &chart,
                             const LineChartPoint *sunshine,
                             const LineChartPoint *cloudCover, size_t count,
@@ -303,6 +323,28 @@ bool drawFloatingBarLineChartWidget(const LineChartWidgetOptions &chart,
 
 int main()
 {
+    static const HistoryChartSeries degreeSeries[] = {
+        {"pages.om-hdd", HistoryAggregation::Average, CYD_RED, "HDD"},
+        {"pages.om-hdd", HistoryAggregation::Average, 0x001f, "CDD"},
+        {"pages.om-hdd", HistoryAggregation::Average, CYD_WHITE, "Historic avg"},
+    };
+    const HistoryChartPage degreePage = {
+        "Degree Days", degreeSeries, 3, 28 * 86400, 86400, "28 days", "",
+        0, 1, true, scale, HistoryChartStyle::DegreeDays,
+    };
+    static SnapshotHistoryResult degreeHistory[3];
+    check(!parseDegreeDaysHistory(
+        "[{\"date\":\"2026-11-30\",\"HDD\":20,\"CDD\":0,\"Historic_HDD\":10,\"Historic_CDD\":1},"
+        "{\"date\":\"2026-12-01\",\"HDD\":0,\"CDD\":2,\"Historic_HDD\":7,\"Historic_CDD\":0}]",
+        degreeHistory), "parse degree days renderer fixture");
+    NumericHistoryStatus degreeStatus;
+    degreeStatus.state = NumericHistoryState::Ready;
+    degreeStatus.hasData = true;
+    degreeStatus.revision = 1;
+    drawHistoryChartFrame(degreePage);
+    refreshHistoryChartData(degreePage, degreeHistory, degreeStatus, false);
+    check(degreeDaysDraws == 1, "degree days chart renders");
+
     static const HistoryChartSeries series[] = {
         {"pages.wind-line", HistoryAggregation::Average, CYD_CYAN, "Speed"},
         {"pages.wind-line", HistoryAggregation::Maximum, CYD_YELLOW, "Gust"},

@@ -18,6 +18,7 @@ enum Screen
     SCREEN_SUMMARY,
     SCREEN_FORECAST,
     SCREEN_DETAILS,
+    SCREEN_DEGREE_DAYS,
     SCREEN_PRECIPITATION,
     SCREEN_PRECIPITATION_DAILY,
     SCREEN_PRECIPITATION_HISTORY,
@@ -125,6 +126,12 @@ void drawDetailsScreen();
 void enterDetailsScreen();
 void handleDetailsTouch(int x, int y);
 void refreshDetailsResults();
+
+// degree_days_screen.cpp
+void drawDegreeDaysScreen();
+void enterDegreeDaysScreen();
+void handleDegreeDaysTouch(int x, int y);
+void refreshDegreeDaysResults();
 
 // humidity_screen.cpp
 void drawHumidityScreen();

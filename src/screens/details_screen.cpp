@@ -107,6 +107,7 @@ void drawDetailsScreen()
     forceThermometerRender = true;
     refreshDetailsResults();
     drawNav1("Back");
+    drawNav2("Deg Days");
     drawNav4("Home");
 }
 
@@ -121,6 +122,11 @@ void handleDetailsTouch(int x, int y)
     if (navPressed1(x, y))
     {
         enterHomeScreen();
+        return;
+    }
+    if (navPressed2(x, y))
+    {
+        enterDegreeDaysScreen();
         return;
     }
 
