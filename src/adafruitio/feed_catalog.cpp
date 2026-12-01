@@ -124,6 +124,7 @@ const AdafruitIOFeedDefinition AIO_FEEDS[] = {
     {"pages.om-humid-avg", "Hourly Humidity and Seven Day Bounds", "Humidity", AdafruitIOValueType::LongText, "%", true, AdafruitIORefreshPolicy::PagePeriodic, 30},
     {"pages.p08-hist", "Historic Temperatures Page", "Temperature", AdafruitIOValueType::LongText, "F", true, AdafruitIORefreshPolicy::PagePeriodic, 60},
     {"pages.om-hdd", "Daily Degree Days and Historic Average", "Temperature", AdafruitIOValueType::LongText, "", true, AdafruitIORefreshPolicy::PagePeriodic, 60},
+    {"pages.p09-hdd", "Degree Days Summary", "Temperature", AdafruitIOValueType::LongText, "", true, AdafruitIORefreshPolicy::PagePeriodic},
 };
 
 const size_t AIO_FEED_COUNT = sizeof(AIO_FEEDS) / sizeof(AIO_FEEDS[0]);

@@ -33,6 +33,7 @@ void refreshDegreeDaysResults()
 void drawDegreeDaysScreen()
 {
     drawSnapshotHistoryPage(degreeDaysPage(), "pages.om-hdd", nullptr);
+    drawNav2("Summary");
 }
 
 void enterDegreeDaysScreen()
@@ -45,4 +46,6 @@ void handleDegreeDaysTouch(int x, int y)
 {
     if (navPressed1(x, y))
         enterDetailsScreen();
+    else if (navPressed2(x, y))
+        enterDegreeDaysSummaryScreen();
 }

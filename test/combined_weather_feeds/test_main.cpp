@@ -1262,7 +1262,7 @@ int main(int argc, char **argv)
     const auto &showers = graphics.rects[3];
     const auto &snow = graphics.rects[4];
     check(none.x == 72 && none.y == 90 && none.height == 1 && none.color == CYD_YELLOW &&
-          rain.x == 82 && rain.height == 16 && rain.color == CYD_GRAY &&
+          rain.x == 82 && rain.height == 16 && rain.color == CYD_CYAN &&
           showers.x == 92 && showers.height == 23 && showers.color == CYD_MAGENTA &&
           snow.x == 102 && snow.height == 32 && snow.color == CYD_WHITE,
           "none, rain, showers and snow use correct colors and probability heights");

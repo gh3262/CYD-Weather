@@ -873,8 +873,8 @@ int main()
     check(drawPrecipitationChartWidget(options, rain, showers, wetHours, 3, 0.75) &&
           graphics.rectangles.size() == 8,
           "daily precipitation draws full-day backgrounds and stacked wet hours");
-    check(graphics.rectangles[1].color == CYD_CYAN &&
-          graphics.rectangles[2].color == CYD_GRAY && graphics.rectangles[2].height == 22 &&
+    check(graphics.rectangles[1].color == CYD_OLIVE_GREEN &&
+          graphics.rectangles[2].color == CYD_CYAN && graphics.rectangles[2].height == 22 &&
           graphics.rectangles[3].color == CYD_MAGENTA && graphics.rectangles[3].height == 11 &&
           graphics.rectangles[4].color == CYD_WHITE && graphics.rectangles[4].height == 11 &&
           graphics.rectangles[5].color == CYD_YELLOW &&
@@ -886,10 +886,10 @@ int main()
     options.pastForecastX = NAN;
     graphics.reset();
     check(drawPrecipitationChartWidget(options, rain, showers, wetHours, 3, 0.75) &&
-          graphics.rectangles[1].color == CYD_CYAN &&
-          graphics.rectangles[5].color == CYD_CYAN &&
-          graphics.rectangles[6].color == CYD_CYAN,
-          "unavailable local date leaves all dry portions cyan");
+          graphics.rectangles[1].color == CYD_OLIVE_GREEN &&
+          graphics.rectangles[5].color == CYD_OLIVE_GREEN &&
+          graphics.rectangles[6].color == CYD_OLIVE_GREEN,
+          "unavailable local date leaves all dry portions olive green");
     showers[0].y = 5;
     graphics.reset();
     check(!drawPrecipitationChartWidget(options, rain, showers, wetHours, 3, 0.75) &&

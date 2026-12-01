@@ -2,7 +2,7 @@
 #include "screens/snapshot_history_page.h"
 
 static const HistoryChartSeries DAILY_PRECIPITATION_SERIES[] = {
-    {"pages.om-precip", HistoryAggregation::Average, CYD_GRAY, "Rain"},
+    {"pages.om-precip", HistoryAggregation::Average, CYD_CYAN, "Rain"},
     {"pages.om-precip", HistoryAggregation::Average, CYD_MAGENTA, "Showers"},
     {"pages.om-precip", HistoryAggregation::Average, CYD_WHITE, "Snow"},
 };

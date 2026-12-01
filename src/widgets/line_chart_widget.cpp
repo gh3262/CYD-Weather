@@ -527,7 +527,7 @@ static bool drawChartWidget(const LineChartWidgetOptions &options,
                 continue;
             const int x0 = chartPixel(center - halfWidth, left, right);
             const int x1 = chartPixel(center + halfWidth, left, right);
-            uint16_t color = CYD_CYAN;
+            uint16_t color = CYD_OLIVE_GREEN;
             if (!isnan(options.pastForecastX) && hours.x >= options.pastForecastX)
                 color = hours.x - options.pastForecastX < options.forecastBarInterval
                     ? CYD_YELLOW : CYD_GREEN;
@@ -542,7 +542,7 @@ static bool drawChartWidget(const LineChartWidgetOptions &options,
             const int rainY = chartPixel(1.0 - rain.y / 24.0, top, bottom);
             const int showersY = chartPixel(1.0 - showers.y / 24.0, top, bottom);
             if (rainY < bottom)
-                gfx->fillRect(x0, rainY, x1 - x0 + 1, bottom - rainY, CYD_GRAY);
+                gfx->fillRect(x0, rainY, x1 - x0 + 1, bottom - rainY, CYD_CYAN);
             if (showersY < rainY)
                 gfx->fillRect(x0, showersY, x1 - x0 + 1, rainY - showersY, CYD_MAGENTA);
             if (wetY < showersY)
@@ -702,7 +702,7 @@ bool drawPrecipitationChartWidget(const LineChartWidgetOptions &options,
         return false;
     }
     const LineChartSeries series[] = {
-        {rain, pointCount, CYD_GRAY},
+        {rain, pointCount, CYD_CYAN},
         {showers, pointCount, CYD_MAGENTA},
         {hours, pointCount, CYD_WHITE},
     };

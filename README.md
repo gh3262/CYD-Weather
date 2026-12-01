@@ -395,7 +395,8 @@ produces a logged error and an explanatory Details message, not a truncated list
 |---|---|---|---|---|
 | Home | Now | Forecast | Details | System |
 | Details | Back | Deg Days | — | Home |
-| Degree Days | Back | — | — | Home |
+| Degree Days | Back | Summary | — | Home |
+| Degree Days Summary | Back | — | — | Home |
 | Precipitation | Back | Daily | Hourly | Home |
 | Hourly Precipitation | Back | Daily | — | Home |
 | Daily Precipitation | Back | — | Hourly | Home |
@@ -502,6 +503,10 @@ instead of a default reading.
 hourly while open). Red bars show heating degree days (HDD), blue bars cooling
 degree days (CDD), and the white line shows the sum of `Historic_HDD` and
 `Historic_CDD`. The divider marks the current local date; Back returns to Details.
+**Summary** opens a table of heating and cooling degree days for today, month
+to date, and the past 30 days, each followed by its historic value. It reads
+`pages.p09-hdd` every minute while open, displays one decimal place, and Back
+returns to the chart. Current rows are yellow; historic rows are white.
 
 **Humidity** reads `pages.p07-humid`, a six-row array of three-value groups in
 Humidity, dewpoint, and temperature order, for Current and 1, 2, 6, 12, and
@@ -583,7 +588,7 @@ and show `--` across the table.
 Precipitation has an **Hourly** button in navigation position 3. It opens
 **Hourly Precip**, showing the latest `pages.om-hrlyprec` snapshot as three
 dated rows, each spanning midnight to midnight in 24 hourly slots. Type 0
-is a yellow baseline, rain is gray, showers are magenta, and snow is white.
+is a yellow baseline, rain is cyan, showers are magenta, and snow is white.
 Black vertical lines mark each hour, with time labels every three hours.
 For precipitation types, height represents probability from 0 to 100%, with a
 minimum visible height of 50% of the row; the yellow baseline is independent
@@ -598,9 +603,9 @@ Precipitation also has a **Daily** button in navigation position 2. It opens
 fetched on entry and refreshed hourly while the page is open. The producer
 updates the feed every six hours. The supplied ordered local `YYYYMMDD` dates
 cover 14 past days and 14 forecast days, including today; they are not sorted,
-aggregated, or filled. Each bar spans 24 hours, with the dry portion cyan for
-past days, yellow for today, and green for later days. The wet portion occupies
-`precip_hours / 24` of the bar. Its stacked gray rain, magenta showers and
+aggregated, or filled. Each bar spans 24 hours. The dry portion is olive green
+for past days, yellow for today, and green for future days. The wet portion occupies
+`precip_hours / 24` of the bar. Its stacked cyan rain, magenta showers and
 white snow sections are proportional to `rain_sum`, `showers_sum` and
 `snowfall_sum`, normalized against their sum. Snow is already water-equivalent.
 If the hours are nonzero but the amounts are all zero (or any amount is null),

@@ -639,7 +639,7 @@ int main()
     check(cloudDraws == 3 && graphics.printed.back() == "No cloud/sunshine readings",
           "empty Clouds shows an explicit message without claiming a past-only window");
     static const HistoryChartSeries precipitationSeries[] = {
-        {"pages.om-precip", HistoryAggregation::Average, CYD_GRAY, "Rain"},
+        {"pages.om-precip", HistoryAggregation::Average, CYD_CYAN, "Rain"},
         {"pages.om-precip", HistoryAggregation::Average, CYD_MAGENTA, "Showers"},
         {"pages.om-precip", HistoryAggregation::Average, CYD_WHITE, "Snow"},
     };

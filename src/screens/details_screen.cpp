@@ -107,7 +107,7 @@ void drawDetailsScreen()
     forceThermometerRender = true;
     refreshDetailsResults();
     drawNav1("Back");
-    drawNav2("Deg Days");
+    drawNav2("Deg Day");
     drawNav4("Home");
 }
 

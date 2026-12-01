@@ -41,7 +41,7 @@ static void drawHourlyPrecipitation(bool stale)
             gfx->setCursor(CHART_X + (i == 8 ? 228 : i * 30), 45);
             gfx->print(labels[i]);
         }
-        const uint16_t colors[] = {CYD_YELLOW, CYD_GRAY, CYD_MAGENTA, CYD_WHITE};
+        const uint16_t colors[] = {CYD_YELLOW, CYD_CYAN, CYD_MAGENTA, CYD_WHITE};
         for (int day = 0; day < 3; ++day)
         {
             const int baseline = FIRST_BASELINE + day * DAY_SPACING;

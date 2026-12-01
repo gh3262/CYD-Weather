@@ -36,6 +36,7 @@ struct AppState { Screen currentScreen; };
 extern AppState state;
 
 static const uint16_t CYD_CYAN = 0x07ff;
+static const uint16_t CYD_OLIVE_GREEN = 0x02e0;
 static const uint16_t CYD_BLACK = 0x0000;
 static const uint16_t CYD_GREEN = 0x07e0;
 static const uint16_t CYD_YELLOW = 0xffe0;
