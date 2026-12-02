@@ -108,6 +108,7 @@ void drawDetailsScreen()
     refreshDetailsResults();
     drawNav1("Back");
     drawNav2("Deg Day");
+    drawNav3("8 Hours");
     drawNav4("Home");
 }
 
@@ -127,6 +128,11 @@ void handleDetailsTouch(int x, int y)
     if (navPressed2(x, y))
     {
         enterDegreeDaysScreen();
+        return;
+    }
+    if (navPressed3(x, y))
+    {
+        enterEightHourOutlookScreen();
         return;
     }
 

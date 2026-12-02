@@ -18,6 +18,7 @@ enum Screen
     SCREEN_SUMMARY,
     SCREEN_FORECAST,
     SCREEN_DETAILS,
+    SCREEN_8_HOUR_OUTLOOK,
     SCREEN_DEGREE_DAYS,
     SCREEN_DEGREE_DAYS_SUMMARY,
     SCREEN_PRECIPITATION,
@@ -127,6 +128,12 @@ void drawDetailsScreen();
 void enterDetailsScreen();
 void handleDetailsTouch(int x, int y);
 void refreshDetailsResults();
+
+// eight_hour_outlook_screen.cpp
+void drawEightHourOutlookScreen();
+void enterEightHourOutlookScreen();
+void handleEightHourOutlookTouch(int x, int y);
+void refreshEightHourOutlookResults();
 
 // degree_days_screen.cpp
 void drawDegreeDaysScreen();

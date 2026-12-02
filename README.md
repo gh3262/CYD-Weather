@@ -394,7 +394,8 @@ produces a logged error and an explanatory Details message, not a truncated list
 | Screen | Button 1 | Button 2 | Button 3 | Button 4 |
 |---|---|---|---|---|
 | Home | Now | Forecast | Details | System |
-| Details | Back | Deg Days | — | Home |
+| Details | Back | Deg Days | 8 Hours | Home |
+| 8 Hour Outlook | Back | — | — | Home |
 | Degree Days | Back | Summary | — | Home |
 | Degree Days Summary | Back | — | — | Home |
 | Precipitation | Back | Daily | Hourly | Home |

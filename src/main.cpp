@@ -252,6 +252,7 @@ static const ScreenDef screens[] = {
     /* SCREEN_SUMMARY     */ { drawSummaryScreen,    handleSummaryTouch,    nullptr,                  refreshSummaryResults,  true  },
     /* SCREEN_FORECAST    */ { drawForecastScreen,   handleForecastTouch,   nullptr,                  refreshForecastResults, true  },
     /* SCREEN_DETAILS     */ { drawDetailsScreen,    handleDetailsTouch,    nullptr,                  refreshDetailsResults,  true  },
+    /* SCREEN_8_HOUR_OUTLOOK */ { drawEightHourOutlookScreen, handleEightHourOutlookTouch, nullptr, refreshEightHourOutlookResults, true },
     /* SCREEN_DEGREE_DAYS */ { drawDegreeDaysScreen, handleDegreeDaysTouch, nullptr, refreshDegreeDaysResults, true },
     /* SCREEN_DEGREE_DAYS_SUMMARY */ { drawDegreeDaysSummaryScreen, handleDegreeDaysSummaryTouch, nullptr, refreshDegreeDaysSummaryResults, true },
     /* SCREEN_PRECIPITATION */ { drawPrecipitationScreen, handlePrecipitationTouch, nullptr,           refreshPrecipitationResults, true },
