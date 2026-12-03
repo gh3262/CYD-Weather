@@ -12,6 +12,7 @@ struct WrappedLine
 {
     size_t offset;
     size_t length;
+    size_t sourceLine;
 };
 
 static String cachedSource;
@@ -28,6 +29,7 @@ static bool isValidPage(const TextBlockPage &page)
 {
     return page.title &&
            page.backAction &&
+           (page.cyanSourceLineCount == 0 || page.cyanSourceLines) &&
            isValidButton(page.button2) &&
            isValidButton(page.button3);
 }
@@ -73,9 +75,11 @@ class LineWriter
 public:
     explicit LineWriter(int maxWidth) : _maxWidth(maxWidth) {}
 
+    void setSourceLine(size_t sourceLine) { _sourceLine = sourceLine; }
+
     void emit(const String &line)
     {
-        cachedLines.push_back({cachedText.length(), line.length()});
+        cachedLines.push_back({cachedText.length(), line.length(), _sourceLine});
         cachedText += line;
     }
 
@@ -98,6 +102,7 @@ public:
 
 private:
     int _maxWidth;
+    size_t _sourceLine = 0;
 };
 
 static bool layoutText(const String &text)
@@ -115,8 +120,10 @@ static bool layoutText(const String &text)
     }
 
     int paragraphStart = 0;
+    size_t sourceLine = 0;
     while (paragraphStart <= static_cast<int>(text.length()))
     {
+        writer.setSourceLine(sourceLine);
         int paragraphEnd = text.indexOf('\n', paragraphStart);
         if (paragraphEnd < 0)
             paragraphEnd = text.length();
@@ -152,6 +159,7 @@ static bool layoutText(const String &text)
 
         // An empty paragraph keeps a blank line between paragraphs.
         writer.emit(line);
+        ++sourceLine;
         paragraphStart = paragraphEnd + 1;
     }
     return true;
@@ -195,6 +203,17 @@ bool refreshTextBlockPageText(const TextBlockPage &page, size_t *lineCount)
          ++row)
     {
         const WrappedLine &line = cachedLines[page.firstLine + row];
+        bool cyan = false;
+        for (size_t i = 0; i < page.cyanSourceLineCount; ++i)
+        {
+            if (page.cyanSourceLines[i] == line.sourceLine)
+            {
+                cyan = true;
+                break;
+            }
+        }
+        gfx->setTextColor(textTableColorValue(
+            cyan ? TextTableColor::Cyan : page.textColor));
         gfx->setCursor(
             TEXT_BLOCK_LEFT,
             TEXT_BLOCK_FIRST_BASELINE + static_cast<int>(row) * TEXT_BLOCK_LINE_SPACING);

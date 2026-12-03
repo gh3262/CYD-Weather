@@ -108,7 +108,7 @@ void drawDetailsScreen()
     refreshDetailsResults();
     drawNav1("Back");
     drawNav2("Deg Day");
-    drawNav3("8 Hours");
+    drawNav3("Desc");
     drawNav4("Home");
 }
 

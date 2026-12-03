@@ -20,6 +20,8 @@ struct TextBlockPage
     TextTableButton button3;
     // Optional action when the text area is tapped (e.g. page down).
     void (*textTapAction)();
+    const size_t *cyanSourceLines;
+    size_t cyanSourceLineCount;
 };
 
 // lineCount (optional) receives the total number of wrapped lines.
